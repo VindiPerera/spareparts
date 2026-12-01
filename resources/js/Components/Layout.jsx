@@ -3,7 +3,8 @@ import {
     ArrowUpDown, BarChart3, BellRing, Boxes, CalendarDays, CircleCheck, FileText, HandCoins, History, LayoutDashboard, LogOut, Menu, Package, PackagePlus,
     ReceiptText, Settings, ShieldCheck, ShoppingCart, TriangleAlert, UserCog, Users, Wrench, X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import useTableLabels from './useTableLabels';
 
 export const portalIcons = { sales: FileText, repair: Wrench, spares: ShoppingCart, admin: ShieldCheck };
 
@@ -52,6 +53,8 @@ function menuFor(portal) {
 export default function Layout({ title, actions, children }) {
     const { auth, portal, portals, business, flash, errors, lowStockCount } = usePage().props;
     const [open, setOpen] = useState(false);
+    const main = useRef(null);
+    useTableLabels(main);
     const url = usePage().url.split('?')[0];
     const area = portal?.key ?? 'admin';
     const isActive = (href) => (href === `/${area}` ? url === href : url.startsWith(href));
@@ -149,7 +152,7 @@ export default function Layout({ title, actions, children }) {
                     <div className="flex flex-wrap gap-2">{actions}</div>
                 </header>
 
-                <main className="p-4 lg:p-8">
+                <main ref={main} className="p-4 lg:p-8">
                     {flash.success && (
                         <div className="mb-4 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 font-semibold text-brand-800 print:hidden">
                             <CircleCheck className="size-5" />

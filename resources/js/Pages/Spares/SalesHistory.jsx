@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { Eye, Hourglass, Layers, Package, ReceiptText, RotateCcw, Search, TrendingUp, Wallet } from 'lucide-react';
+import { Hourglass, Layers, Package, ReceiptText, RotateCcw, Search, TrendingUp, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import Layout from '../../Components/Layout';
 import { Badge, Empty, Field, Pagination, Stat, formatDate, titleCase, useMoney } from '../../Components/ui';
@@ -110,7 +110,7 @@ function BillRows({ rows }) {
             <thead>
                 <tr>
                     <th>Bill</th><th>Date</th><th>Customer</th><th>Parts sold</th><th>Payment</th>
-                    <th>Cashier</th><th>Status</th><th className="num">Total</th><th className="num">Balance</th><th></th>
+                    <th>Cashier</th><th>Status</th><th className="num">Total</th><th className="num">Balance</th>
                 </tr>
             </thead>
             <tbody>
@@ -122,7 +122,7 @@ function BillRows({ rows }) {
                             <div className="text-xs text-slate-400">{time(bill.created_at)}</div>
                         </td>
                         <td>{bill.customer?.name ?? 'Walk-in'}</td>
-                        <td className="min-w-48 text-xs">
+                        <td className="min-w-40 text-xs">
                             {bill.items.map((item) => <div key={item.id}>{item.quantity} &times; {item.description}</div>)}
                         </td>
                         <td>{[...new Set(bill.payments.map((p) => titleCase(p.method)))].join(', ') || '-'}</td>
@@ -130,10 +130,9 @@ function BillRows({ rows }) {
                         <td><Badge status={bill.status} /></td>
                         <td className="num font-bold">{money(bill.total)}</td>
                         <td className="num">{money(bill.balance)}</td>
-                        <td className="text-right"><Link className="btn btn-sm" href={`/spares/invoices/${bill.id}`}><Eye />View</Link></td>
                     </tr>
                 ))}
-                {rows.length === 0 && <Empty columns={10}>No sales found for these filters.</Empty>}
+                {rows.length === 0 && <Empty columns={9}>No sales found for these filters.</Empty>}
             </tbody>
         </table>
     );

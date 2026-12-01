@@ -1,6 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { CircleCheck, Package, ScanBarcode, ShoppingCart, Trash2, UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import CustomerModal from '../../Components/CustomerModal';
 import Layout from '../../Components/Layout';
 import { Field, StockBadge, TextField, round2, stockState, titleCase, useMoney } from '../../Components/ui';
@@ -10,6 +10,7 @@ export default function Pos({ products, customers, taxRate, defaultLevel }) {
     const money = useMoney();
     const [search, setSearch] = useState('');
     const [addingCustomer, setAddingCustomer] = useState(false);
+    const saleForm = useRef(null);
     const form = useForm({ customer_id: '', discount: '', method: 'cash', tendered: '', items: [] });
 
     const cart = form.data.items;
@@ -72,7 +73,7 @@ export default function Pos({ products, customers, taxRate, defaultLevel }) {
                         autoFocus
                     />
                     </div>
-                    <div className="grid max-h-[70vh] grid-cols-2 gap-2 overflow-y-auto md:grid-cols-3">
+                    <div className="grid max-h-[50vh] grid-cols-2 gap-2 overflow-y-auto md:grid-cols-3 lg:max-h-[70vh]">
                         {matches.map((p) => (
                             <button key={p.id} type="button" disabled={p.stock_qty <= 0} onClick={() => add(p)} className="card p-4 text-left transition hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md">
                                 <span className="mb-3 flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Package className="size-5" /></span>
@@ -89,7 +90,7 @@ export default function Pos({ products, customers, taxRate, defaultLevel }) {
                     {matches.length === 0 && <p className="py-8 text-center text-slate-500">No parts found.</p>}
                 </div>
 
-                <form onSubmit={submit} className="card space-y-3 self-start lg:col-span-2">
+                <form ref={saleForm} onSubmit={submit} className="card scroll-mt-24 space-y-3 self-start lg:col-span-2">
                     <h2 className="card-title"><ShoppingCart /> Current sale</h2>
 
                     <Field label="Customer">
@@ -156,6 +157,15 @@ export default function Pos({ products, customers, taxRate, defaultLevel }) {
                     </button>
                 </form>
             </div>
+
+            {cart.length > 0 && (
+                <div className="sticky bottom-3 z-10 mt-4 lg:hidden">
+                    <button type="button" className="btn btn-primary w-full justify-between py-3 text-base shadow-lg" onClick={() => saleForm.current.scrollIntoView({ behavior: 'smooth' })}>
+                        <span className="flex items-center gap-2"><ShoppingCart />View sale ({cart.length})</span>
+                        <span>{money(total)}</span>
+                    </button>
+                </div>
+            )}
 
             {addingCustomer && <CustomerModal onClose={() => setAddingCustomer(false)} onCreated={(id) => form.setData('customer_id', id)} />}
         </Layout>

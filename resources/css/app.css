@@ -93,6 +93,114 @@
     }
 }
 
+/*
+ * Small screens: each table row becomes a card, so nothing needs sideways scrolling.
+ * The class "stacked" is added by useTableLabels. The first cell is the card title;
+ * other cells show their column heading on the left. Kept outside the layers so it
+ * wins over utility classes. Screen only, so printing keeps normal tables.
+ */
+@media screen {
+    .table.stacked,
+    .table.stacked tbody,
+    .table.stacked tr {
+        display: block;
+        width: 100%;
+    }
+    .table.stacked thead {
+        display: none;
+    }
+    .table.stacked tbody tr {
+        border: 1px solid var(--color-slate-200);
+        border-radius: 0.75rem;
+        padding: 0.25rem 0.75rem;
+    }
+    .table.stacked tbody td {
+        display: grid;
+        grid-template-columns: minmax(5.5rem, 35%) minmax(0, 1fr);
+        align-items: center;
+        column-gap: 0.75rem;
+        width: auto;
+        min-width: 0;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--color-slate-100);
+        text-align: right;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .table.stacked tbody tr td:last-child {
+        border-bottom: 0;
+    }
+    .table.stacked tbody td::before {
+        content: attr(data-label);
+        grid-column: 1;
+        grid-row: 1 / span 6;
+        text-align: left;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--color-slate-400);
+    }
+    .table.stacked tbody td:not(:first-child) > * {
+        grid-column: 2;
+        justify-self: end;
+        min-width: 0;
+    }
+    .table.stacked tbody td > label,
+    .table.stacked tbody td > .input {
+        justify-self: stretch;
+        width: 100%;
+    }
+    /* Card title, and cells that span the whole table such as "nothing found". */
+    .table.stacked tbody td:first-child,
+    .table.stacked tbody td[colspan] {
+        display: block;
+        text-align: left;
+    }
+    .table.stacked tbody td[colspan] {
+        text-align: center;
+    }
+    .table.stacked tbody td:first-child::before,
+    .table.stacked tbody td[colspan]::before {
+        content: none;
+    }
+    /* Button cells have no column heading. */
+    .table.stacked tbody td[data-label='']:not(:first-child) {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+    .table.stacked tbody td[data-label='']:not(:first-child)::before {
+        content: none;
+    }
+    .table.stacked tbody td[data-label=''] > * {
+        margin: 0;
+    }
+    .table.stacked tbody td:empty {
+        display: none;
+    }
+    /* Wider screens show the cards side by side. */
+    .table.stacked tbody {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+        gap: 0.75rem;
+    }
+    .table.stacked tbody tr:has(> td[colspan]) {
+        grid-column: 1 / -1;
+    }
+}
+
+@media screen and (max-width: 767px) {
+    /* 16px stops phones zooming in when a field is tapped. */
+    .input {
+        font-size: 16px;
+    }
+    .btn-sm {
+        padding-block: 0.5rem;
+    }
+}
+
 @media print {
     body {
         @apply bg-white;

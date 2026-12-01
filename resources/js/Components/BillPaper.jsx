@@ -77,8 +77,8 @@ export default function BillPaper({ document: doc, company }) {
                     <thead>
                         <tr className="bg-brand-800 text-xs tracking-wider text-white uppercase">
                             <th className="rounded-l-lg px-4 py-3">Item</th>
-                            <th className="px-4 py-3 text-right">Quantity</th>
-                            <th className="px-4 py-3 text-right">Price</th>
+                            <th className="hidden px-4 py-3 text-right sm:table-cell">Quantity</th>
+                            <th className="hidden px-4 py-3 text-right sm:table-cell">Price</th>
                             <th className="rounded-r-lg px-4 py-3 text-right">Amount</th>
                         </tr>
                     </thead>
@@ -94,9 +94,10 @@ export default function BillPaper({ document: doc, company }) {
                                     <td className="px-4 py-3">
                                         <div className="font-bold text-slate-900">{item.description}</div>
                                         {item.technician && <div className="text-xs text-slate-400">Technician: {item.technician}</div>}
+                                        <div className="text-xs text-slate-500 sm:hidden">{item.quantity} &times; {money(item.unit_price)}</div>
                                     </td>
-                                    <td className="px-4 py-3 text-right tabular-nums">{item.quantity}</td>
-                                    <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">{money(item.unit_price)}</td>
+                                    <td className="hidden px-4 py-3 text-right tabular-nums sm:table-cell">{item.quantity}</td>
+                                    <td className="hidden px-4 py-3 text-right whitespace-nowrap tabular-nums sm:table-cell">{money(item.unit_price)}</td>
                                     <td className="px-4 py-3 text-right font-bold whitespace-nowrap tabular-nums">{money(item.total)}</td>
                                 </tr>
                             )),
