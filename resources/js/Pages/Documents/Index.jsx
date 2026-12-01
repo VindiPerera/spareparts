@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { Download, Eye, Plus, ShoppingCart } from 'lucide-react';
 import Layout from '../../Components/Layout';
-import { Badge, Empty, Pagination, SearchBar, titleCase, useMoney } from '../../Components/ui';
+import { Badge, Empty, Pagination, SearchBar, formatDate, titleCase, useMoney } from '../../Components/ui';
 
 const statuses = {
     quotation: ['draft', 'sent', 'accepted', 'rejected', 'converted'],
@@ -17,9 +18,9 @@ export default function Index({ documents, type, search, status }) {
 
     const actions =
         portal.key === 'spares' ? (
-            <Link href="/spares/pos" className="btn btn-primary">Open POS</Link>
+            <Link href="/spares/pos" className="btn btn-primary"><ShoppingCart />Open POS</Link>
         ) : (
-            <Link href={`${base}/create`} className="btn btn-primary">New {label.toLowerCase()}</Link>
+            <Link href={`${base}/create`} className="btn btn-primary"><Plus />New {label.toLowerCase()}</Link>
         );
 
     return (
@@ -45,15 +46,16 @@ export default function Index({ documents, type, search, status }) {
                     <tbody>
                         {documents.data.map((doc) => (
                             <tr key={doc.id}>
-                                <td><Link href={`${base}/${doc.id}`} className="font-semibold underline">{doc.number}</Link></td>
-                                <td>{doc.date}</td>
+                                <td><Link href={`${base}/${doc.id}`} className="link">{doc.number}</Link></td>
+                                <td>{formatDate(doc.date)}</td>
                                 <td>{doc.customer?.name ?? 'Walk-in'}</td>
                                 {showVehicle && <td>{doc.vehicle_no}</td>}
                                 <td><Badge status={doc.status} /></td>
                                 <td className="num">{money(doc.total)}</td>
                                 {invoice && <td className="num">{money(doc.balance)}</td>}
-                                <td className="text-right whitespace-nowrap">
-                                    <a href={`${base}/${doc.id}/pdf?download=1`} className="btn btn-sm">PDF</a>
+                                <td className="space-x-2 text-right whitespace-nowrap">
+                                    <Link href={`${base}/${doc.id}`} className="btn btn-sm"><Eye />View</Link>
+                                    <a href={`${base}/${doc.id}/pdf?download=1`} className="btn btn-sm"><Download />PDF</a>
                                 </td>
                             </tr>
                         ))}

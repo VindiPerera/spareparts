@@ -46,6 +46,30 @@ class ReportService
         ];
     }
 
+    /** Sales per day for the last $days days, oldest first. Pass null for all portals. */
+    public function daily(?string $portal, int $days = 7): array
+    {
+        $start = now()->subDays($days - 1)->startOfDay();
+
+        $totals = Document::query()
+            ->when($portal, fn (Builder $q) => $q->where('portal', $portal))
+            ->where('type', 'invoice')
+            ->where('status', '!=', 'void')
+            ->whereDate('date', '>=', $start->toDateString())
+            ->whereDate('date', '<=', now()->toDateString())
+            ->selectRaw('date, SUM(total) as amount')
+            ->groupBy('date')
+            ->toBase()
+            ->get()
+            ->mapWithKeys(fn ($row) => [substr($row->date, 0, 10) => (float) $row->amount]);
+
+        return collect(range(0, $days - 1))->map(function (int $offset) use ($start, $totals) {
+            $date = $start->copy()->addDays($offset)->toDateString();
+
+            return ['date' => $date, 'amount' => $totals[$date] ?? 0.0];
+        })->all();
+    }
+
     public function invoices(string $portal): Builder
     {
         return Document::query()

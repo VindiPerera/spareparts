@@ -1,4 +1,4 @@
-# Tyre Workshop System
+# EV Discover Technology - Workshop System
 
 Laravel 13, React (Inertia) and MySQL / MariaDB.
 
@@ -8,7 +8,7 @@ Laravel 13, React (Inertia) and MySQL / MariaDB.
 |---|---|---|
 | Quotation & Invoice | `/sales/login` | Products, services, quotations, convert to invoice, payments, sales report |
 | Repair Billing | `/repair/login` | Repair invoices with labour fees and services (no stock) |
-| Spare Parts POS | `/spares/login` | Counter sales, spare part stock, 80mm receipts |
+| Spare Parts POS | `/spares/login` | Counter sales, sales history, stock receiving, stock adjustments, low stock alerts, 80mm receipts |
 | Administrator | `/admin/login` | Overview, users, logo and settings, access to all portals |
 
 Customers are shared by all portals.
@@ -61,6 +61,16 @@ and enter the business details, tax, terms and footer message.
 
 - `npm run dev` rebuilds the screens while editing.
 - `php artisan test` runs the tests (they use a temporary database).
+
+## Spare parts stock
+
+- **Stock Receiving**: record a supplier delivery (`GRN-` numbers). It adds the stock and
+  updates each part's cost price. A saved note cannot be edited; correct mistakes with an adjustment.
+- **Stock Adjustments**: add, remove or set the counted quantity, with a reason. The same page
+  shows the history of every stock change.
+- **Stock Settings**: the default low stock level (50 to start with) and optional levels per part.
+
+After updating an existing installation, run `php artisan migrate` and `npm run build`.
 
 ## Billing rules
 

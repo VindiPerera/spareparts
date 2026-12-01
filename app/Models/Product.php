@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
@@ -20,5 +21,11 @@ class Product extends Model
             'reorder_level' => 'float',
             'is_active' => 'boolean',
         ];
+    }
+
+    /** Parts at or below their minimum level (their own, or else the default). */
+    public function scopeLowStock(Builder $query, float $default): void
+    {
+        $query->where('type', 'spare')->whereRaw('stock_qty <= COALESCE(reorder_level, ?)', [$default]);
     }
 }

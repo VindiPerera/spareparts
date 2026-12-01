@@ -20,7 +20,7 @@
 </head>
 <body>
     <div class="center">
-        @if ($logo) <img src="{{ $logo }}" style="max-height: 50px; max-width: 150px" alt=""><br> @endif
+        @if ($logo) <img src="{{ $logo }}" style="max-height: 70px; max-width: 160px" alt=""><br> @endif
         <span class="bold" style="font-size: 11px">{{ $settings['business_name'] }}</span><br>
         @if ($settings['address']) {{ $settings['address'] }}<br> @endif
         @if ($settings['phone']) Tel: {{ $settings['phone'] }} @endif

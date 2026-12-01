@@ -19,9 +19,10 @@ class PosController extends Controller
     {
         return Inertia::render('Spares/Pos', [
             'products' => Product::where('type', 'spare')->where('is_active', true)->orderBy('name')
-                ->get(['id', 'name', 'sku', 'unit_price', 'stock_qty']),
+                ->get(['id', 'name', 'sku', 'unit_price', 'stock_qty', 'reorder_level']),
             'customers' => Customer::orderBy('name')->get(['id', 'name', 'phone', 'vehicle_no']),
             'taxRate' => (float) Setting::allValues()['tax_rate'],
+            'defaultLevel' => Setting::lowStockLevel(),
         ]);
     }
 

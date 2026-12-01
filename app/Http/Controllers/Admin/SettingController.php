@@ -22,6 +22,7 @@ class SettingController extends Controller
             'images' => collect(self::IMAGES)->mapWithKeys(fn ($key) => [
                 $key => $settings[$key] ? asset('uploads/'.$settings[$key]) : null,
             ]),
+            'defaultLogo' => asset('brand/logo.png'),
         ]);
     }
 

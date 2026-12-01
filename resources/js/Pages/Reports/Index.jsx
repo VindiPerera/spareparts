@@ -1,7 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
+import { BadgePercent, CreditCard, Hourglass, Layers, ReceiptText, TrendingUp, Wallet } from 'lucide-react';
+import { BarList } from '../../Components/charts';
 import DateRange from '../../Components/DateRange';
 import Layout from '../../Components/Layout';
-import { Badge, Empty, Stat, titleCase, useMoney } from '../../Components/ui';
+import { Badge, Empty, Stat, formatDate, titleCase, useMoney } from '../../Components/ui';
 
 export default function Index({ from, to, summary, bills }) {
     const { portal } = usePage().props;
@@ -11,17 +13,17 @@ export default function Index({ from, to, summary, bills }) {
         <Layout title={`${portal.name} report`}>
             <DateRange url={`/${portal.key}/reports`} from={from} to={to} />
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <Stat label="Bills" value={summary.bills} />
-                <Stat label="Sales" value={money(summary.sales)} />
-                <Stat label="Discounts" value={money(summary.discount)} />
-                <Stat label="Payments received" value={money(summary.collected)} />
-                <Stat label="Unpaid on these bills" value={money(summary.outstanding)} />
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                <Stat label="Bills" value={summary.bills} icon={ReceiptText} tone="slate" />
+                <Stat label="Sales" value={money(summary.sales)} icon={TrendingUp} />
+                <Stat label="Discounts" value={money(summary.discount)} icon={BadgePercent} tone="blue" />
+                <Stat label="Payments received" value={money(summary.collected)} icon={Wallet} tone="violet" />
+                <Stat label="Unpaid on these bills" value={money(summary.outstanding)} icon={Hourglass} tone="amber" />
             </div>
 
             <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <Breakdown title="Sales by type (before discount and tax)" data={summary.by_kind} />
-                <Breakdown title="Payments by method" data={summary.by_method} />
+                <Breakdown title="Sales by type (before discount and tax)" icon={Layers} data={summary.by_kind} />
+                <Breakdown title="Payments by method" icon={CreditCard} data={summary.by_method} />
             </div>
 
             <div className="card mt-4 overflow-x-auto">
@@ -32,8 +34,8 @@ export default function Index({ from, to, summary, bills }) {
                     <tbody>
                         {bills.map((bill) => (
                             <tr key={bill.id}>
-                                <td><Link className="underline" href={`/${portal.key}/invoices/${bill.id}`}>{bill.number}</Link></td>
-                                <td>{bill.date}</td>
+                                <td><Link className="link" href={`/${portal.key}/invoices/${bill.id}`}>{bill.number}</Link></td>
+                                <td>{formatDate(bill.date)}</td>
                                 <td>{bill.customer?.name ?? 'Walk-in'}</td>
                                 <td><Badge status={bill.status} /></td>
                                 <td className="num">{money(bill.total)}</td>
@@ -48,21 +50,14 @@ export default function Index({ from, to, summary, bills }) {
     );
 }
 
-function Breakdown({ title, data }) {
-    const money = useMoney();
+function Breakdown({ title, icon: Icon, data }) {
     // An empty PHP collection arrives as [] and a filled one as an object.
-    const rows = Object.entries(data);
+    const rows = Object.entries(data).map(([key, amount]) => ({ label: key === 'labour' ? 'Labour fees' : titleCase(key), amount }));
 
     return (
         <div className="card">
-            <h2 className="mb-2 font-semibold">{title}</h2>
-            {rows.map(([key, amount]) => (
-                <div key={key} className="flex justify-between border-b border-slate-100 py-1">
-                    <span>{key === 'labour' ? 'Labour fees' : titleCase(key)}</span>
-                    <span className="tabular-nums">{money(amount)}</span>
-                </div>
-            ))}
-            {rows.length === 0 && <p className="text-slate-500">Nothing in this period.</p>}
+            <h2 className="card-title"><Icon /> {title}</h2>
+            <BarList rows={rows} />
         </div>
     );
 }

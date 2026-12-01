@@ -1,4 +1,5 @@
 import { router, useForm, usePage } from '@inertiajs/react';
+import { Pencil, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import Layout from '../../Components/Layout';
 import { Field, Modal, TextField } from '../../Components/ui';
@@ -13,7 +14,7 @@ export default function Users({ users, roles }) {
     };
 
     return (
-        <Layout title="Users" actions={<button className="btn btn-primary" onClick={() => setEditing({})}>New user</button>}>
+        <Layout title="Users" actions={<button className="btn btn-primary" onClick={() => setEditing({})}><UserPlus />New user</button>}>
             {errors.role && <div className="mb-3 text-red-700">{errors.role}</div>}
             <div className="card overflow-x-auto">
                 <table className="table">
@@ -24,10 +25,10 @@ export default function Users({ users, roles }) {
                                 <td className="font-semibold">{u.name}</td>
                                 <td>{u.email}</td>
                                 <td>{roleName(u.role)}</td>
-                                <td>{u.is_active ? 'Active' : 'Disabled'}</td>
+                                <td><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${u.is_active ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500'}`}>{u.is_active ? 'Active' : 'Disabled'}</span></td>
                                 <td className="space-x-2 text-right whitespace-nowrap">
-                                    <button className="btn btn-sm" onClick={() => setEditing(u)}>Edit</button>
-                                    <button className="btn btn-sm btn-danger" onClick={() => remove(u)}>Delete</button>
+                                    <button className="btn btn-sm" onClick={() => setEditing(u)}><Pencil />Edit</button>
+                                    <button className="btn btn-sm btn-danger" onClick={() => remove(u)}><Trash2 />Delete</button>
                                 </td>
                             </tr>
                         ))}

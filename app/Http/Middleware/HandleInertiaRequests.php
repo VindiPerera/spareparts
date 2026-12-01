@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -30,9 +31,15 @@ class HandleInertiaRequests extends Middleware
                     'name' => $settings['business_name'],
                     'currency' => $settings['currency'],
                     'tax_label' => $settings['tax_label'],
-                    'logo' => $settings['logo'] ? asset('uploads/'.$settings['logo']) : null,
+                    'tagline' => $settings['tagline'],
+                    'logo' => asset(Setting::logoFile($settings)),
+                    'mark' => asset(Setting::markFile($settings)),
                 ];
             },
+            // Badge on the stock menu of the spare parts portal.
+            'lowStockCount' => fn () => $request->user() && config("portals.$segment.tracks_stock")
+                ? Product::lowStock(Setting::lowStockLevel())->where('is_active', true)->count()
+                : 0,
             'flash' => fn () => [
                 'success' => $request->session()->get('success'),
                 'customer_id' => $request->session()->get('customer_id'),

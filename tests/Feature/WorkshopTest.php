@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Product;
+use App\Models\Setting;
+use App\Models\StockMovement;
+use App\Models\StockReceipt;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -77,6 +80,7 @@ class WorkshopTest extends TestCase
             '/sales/customers', '/sales/items', '/sales/reports',
             '/repair', '/repair/invoices', '/repair/invoices/create', '/repair/customers', '/repair/items', '/repair/reports',
             '/spares', '/spares/pos', '/spares/invoices', '/spares/items', '/spares/customers', '/spares/reports',
+            '/spares/sales-history', '/spares/sales-history?view=parts', '/spares/receiving', '/spares/receiving/create', '/spares/adjustments', '/spares/stock-settings',
             '/admin', '/admin/users', '/admin/settings',
         ] as $url) {
             $this->get($url)->assertOk();
@@ -170,6 +174,120 @@ class WorkshopTest extends TestCase
         $this->assertSame(50.0, $part->fresh()->stock_qty);
     }
 
+    public function test_sales_history_filters_and_leaves_out_voided_bills(): void
+    {
+        $this->actingAs($this->user('spares'));
+        $valve = Product::where('sku', 'SP-VALVE')->firstOrFail();
+        $weight = Product::where('sku', 'SP-WEIGHT')->firstOrFail();
+
+        foreach ([[$valve, 3, 250, 'cash'], [$weight, 2, 100, 'card'], [$valve, 1, 250, 'cash']] as [$part, $qty, $price, $method]) {
+            $this->post('/spares/pos', [
+                'method' => $method, 'tendered' => $qty * $price,
+                'items' => [['product_id' => $part->id, 'quantity' => $qty, 'unit_price' => $price]],
+            ])->assertSessionHasNoErrors();
+        }
+
+        $this->post('/spares/invoices/'.Document::latest('id')->first()->id.'/void');
+
+        $history = fn (string $query) => $this->get("/spares/sales-history?$query")->assertOk();
+
+        // All three bills are listed; the voided one is not counted.
+        $history('')->assertInertia(fn ($page) => $page->component('Spares/SalesHistory')
+            ->has('rows.data', 3)->where('totals.bills', 2)->where('totals.sales', 950));
+        $history('method=card')->assertInertia(fn ($page) => $page->has('rows.data', 1)->where('totals.sales', 200));
+        $history('search=SP-VALVE')->assertInertia(fn ($page) => $page->has('rows.data', 2)->where('totals.sales', 750));
+        $history('view=parts&search=Valve')->assertInertia(fn ($page) => $page
+            ->has('rows.data', 2)->where('totals.quantity', 3)->where('totals.amount', 750));
+        $history('view=parts&search=SP-00002')->assertInertia(fn ($page) => $page->has('rows.data', 1));
+        $history('from=2000-01-01&to=2000-01-31')->assertInertia(fn ($page) => $page->has('rows.data', 0));
+        $history('status=void')->assertInertia(fn ($page) => $page->has('rows.data', 1)->where('totals.bills', 0));
+
+        $this->actingAs($this->user('repair'))->get('/spares/sales-history')->assertForbidden();
+    }
+
+    public function test_receiving_stock_adds_quantity_and_updates_cost(): void
+    {
+        $this->actingAs($this->user('spares'));
+        $part = Product::where('sku', 'SP-VALVE')->firstOrFail();
+        $delivery = [
+            'date' => now()->toDateString(), 'supplier' => 'Parts Co', 'supplier_invoice_no' => 'A-77',
+            'items' => [['product_id' => $part->id, 'quantity' => 20, 'cost_price' => 150]],
+        ];
+
+        $this->post('/spares/receiving', $delivery)->assertSessionHasNoErrors();
+        $receipt = StockReceipt::sole();
+
+        $this->assertSame('GRN-00001', $receipt->number);
+        $this->assertSame(3000.0, $receipt->total);
+        $this->assertSame(70.0, $part->fresh()->stock_qty);
+        $this->assertSame(150.0, $part->fresh()->cost_price);
+        $movement = StockMovement::sole();
+        $this->assertSame('receipt', $movement->type);
+        $this->assertSame(70.0, $movement->balance_after);
+        $this->get("/spares/receiving/{$receipt->id}")->assertOk();
+        $this->get('/spares/receiving?search=Parts')->assertOk();
+
+        // Labour fees and services are not stock items.
+        $labour = Product::where('type', 'labour')->firstOrFail();
+        $this->post('/spares/receiving', [...$delivery, 'items' => [['product_id' => $labour->id, 'quantity' => 1, 'cost_price' => 1]]])
+            ->assertSessionHasErrors('items.0.product_id');
+        $this->post('/spares/receiving', [...$delivery, 'items' => []])->assertSessionHasErrors('items');
+        $this->assertSame(1, StockReceipt::count());
+
+        // Only the spare parts portal can receive stock.
+        $this->actingAs($this->user('sales'))->post('/spares/receiving', $delivery)->assertForbidden();
+    }
+
+    public function test_stock_adjustments_are_checked_and_recorded(): void
+    {
+        $this->actingAs($this->user('spares'));
+        $part = Product::where('sku', 'SP-VALVE')->firstOrFail();
+        $adjust = fn (string $mode, float $quantity, array $extra = []) => $this->post('/spares/adjustments', [
+            'product_id' => $part->id, 'mode' => $mode, 'quantity' => $quantity, 'reason' => 'Damaged', ...$extra,
+        ]);
+
+        $adjust('add', 5)->assertSessionHasNoErrors();
+        $this->assertSame(55.0, $part->fresh()->stock_qty);
+        $adjust('remove', 15)->assertSessionHasNoErrors();
+        $this->assertSame(40.0, $part->fresh()->stock_qty);
+        $adjust('remove', 41)->assertSessionHasErrors('quantity');
+        $adjust('count', 40)->assertSessionHasErrors('quantity');
+        $adjust('add', 0)->assertSessionHasErrors('quantity');
+        $adjust('add', 1, ['reason' => 'Other'])->assertSessionHasErrors('note');
+        $adjust('count', 0, ['reason' => 'Stock count correction'])->assertSessionHasNoErrors();
+
+        $this->assertSame(0.0, $part->fresh()->stock_qty);
+        $this->assertEquals([5, -15, -40], StockMovement::orderBy('id')->pluck('quantity')->all());
+        $this->get('/spares/adjustments?type=adjustment&search=Valve&product='.$part->id)->assertOk();
+    }
+
+    public function test_low_stock_level_comes_from_stock_settings(): void
+    {
+        $this->actingAs($this->user('spares'));
+        $valve = Product::where('sku', 'SP-VALVE')->firstOrFail();   // 50 in stock
+        $weight = Product::where('sku', 'SP-WEIGHT')->firstOrFail(); // 100 in stock
+        $low = fn () => Product::lowStock(Setting::lowStockLevel())->pluck('id')->all();
+
+        // The starting default is 50, and "dropped to 50" counts as low.
+        $this->assertSame([$valve->id], $low());
+
+        $this->post('/spares/stock-settings', ['low_stock_level' => 20, 'levels' => [$weight->id => 120, $valve->id => '']])
+            ->assertSessionHasNoErrors();
+        $this->assertSame([$weight->id], $low());
+        $this->get('/spares/items?stock=low')->assertOk();
+        $this->get('/spares')->assertOk();
+
+        $this->post('/spares/stock-settings', ['low_stock_level' => 100, 'reset_all' => true])->assertSessionHasNoErrors();
+        $this->assertNull($weight->fresh()->reorder_level);
+        $this->assertEqualsCanonicalizing([$valve->id, $weight->id], $low());
+
+        // Saving the business settings must keep the stock level.
+        $this->actingAs($this->user('admin'))->post('/admin/settings', [
+            'business_name' => 'EV', 'currency' => 'LKR', 'tax_label' => 'Tax', 'tax_rate' => 0, 'quotation_validity_days' => 7,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(100.0, Setting::lowStockLevel());
+    }
+
     public function test_admin_manages_users_and_logo(): void
     {
         $this->actingAs($this->user('admin'));
@@ -185,7 +303,7 @@ class WorkshopTest extends TestCase
             'quotation_validity_days' => 7, 'logo' => UploadedFile::fake()->image('logo.png', 200, 80),
         ])->assertSessionHasNoErrors();
 
-        $logo = \App\Models\Setting::allValues()['logo'];
+        $logo = Setting::allValues()['logo'];
         $this->assertFileExists(public_path("uploads/$logo"));
 
         $this->post('/sales/invoices', $this->payload('service'))->assertSessionHasNoErrors();

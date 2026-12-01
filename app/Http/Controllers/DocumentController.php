@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Services\BillingService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -90,6 +91,11 @@ class DocumentController extends Controller
             ]),
             'editable' => $document->isEditable(),
             'methods' => Payment::METHODS,
+            // Printed on the on-screen copy of the bill.
+            'company' => Arr::only(Setting::allValues(), [
+                'business_name', 'address', 'phone', 'email', 'website', 'registration_no', 'footer_note',
+                'quotation_terms', 'invoice_terms',
+            ]),
         ]);
     }
 
@@ -161,8 +167,8 @@ class DocumentController extends Controller
             'document' => $document,
             'settings' => $settings,
             'label' => config("portals.$portal.labels.$type"),
-            'logo' => $this->imageData($settings['logo']),
-            'headerImage' => $this->imageData($settings['header_image']),
+            'logo' => $this->imageData(Setting::logoFile($settings)),
+            'headerImage' => $settings['header_image'] ? $this->imageData('uploads/'.$settings['header_image']) : null,
         ]);
 
         // Embed only the characters used, which keeps the files small.
@@ -170,7 +176,7 @@ class DocumentController extends Controller
 
         if ($receipt) {
             // 80mm thermal paper; the height grows with the number of lines.
-            $pdf->setPaper([0, 0, 226.77, 200 + $document->items->count() * 32 + ($settings['logo'] ? 60 : 0)]);
+            $pdf->setPaper([0, 0, 226.77, 200 + $document->items->count() * 32 + 120]);
         } else {
             $pdf->setPaper('a4');
         }
@@ -253,9 +259,9 @@ class DocumentController extends Controller
 
     private function imageData(string $file): ?string
     {
-        $path = public_path('uploads/'.$file);
+        $path = public_path($file);
 
-        if ($file === '' || ! is_file($path)) {
+        if (! is_file($path)) {
             return null;
         }
 

@@ -2,9 +2,31 @@
 
 @source '../js';
 
+/* Colours taken from the EV Discover Technology logo. */
+@theme {
+    --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --color-brand-50: #edfbf2;
+    --color-brand-100: #d3f5e0;
+    --color-brand-200: #a9eac4;
+    --color-brand-300: #6fd99f;
+    --color-brand-400: #2fc371;
+    --color-brand-500: #00a846;
+    --color-brand-600: #008a3a;
+    --color-brand-700: #036d31;
+    --color-brand-800: #035928;
+    --color-brand-900: #04431f;
+    --color-brand-950: #012611;
+}
+
 @layer base {
     body {
-        @apply bg-slate-100 text-sm text-slate-800 antialiased;
+        @apply bg-slate-50 text-sm text-slate-700 antialiased;
+    }
+    h1,
+    h2,
+    h3 {
+        @apply text-slate-900;
     }
     button {
         @apply cursor-pointer;
@@ -16,33 +38,63 @@
 
 @layer components {
     .btn {
-        @apply inline-flex items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50;
+        @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-50;
+    }
+    .btn svg {
+        @apply size-4 shrink-0;
     }
     .btn-primary {
-        @apply border-slate-900 bg-slate-900 text-white hover:bg-slate-700;
+        @apply border-brand-600 bg-brand-600 text-white shadow-brand-600/20 hover:border-brand-700 hover:bg-brand-700;
     }
     .btn-danger {
-        @apply border-red-300 text-red-700 hover:bg-red-50;
+        @apply border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50;
     }
     .btn-sm {
-        @apply px-2 py-1 text-xs;
+        @apply rounded-lg px-2.5 py-1.5 text-xs;
+    }
+    .btn-sm svg {
+        @apply size-3.5;
     }
     .input {
-        @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-600;
+        @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-slate-800 transition outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-500/15;
+    }
+    input[type='checkbox'] {
+        @apply size-4 accent-brand-600;
     }
     .card {
-        @apply rounded-lg border border-slate-200 bg-white p-4 shadow-sm;
+        @apply rounded-2xl border border-slate-200/70 bg-white p-5 shadow-xs;
+    }
+    .card-title {
+        @apply mb-3 flex items-center gap-2 text-base font-bold text-slate-900;
+    }
+    .card-title svg {
+        @apply size-5 text-brand-600;
     }
     .table {
         @apply w-full text-left;
     }
     .table th {
-        @apply border-b border-slate-200 px-3 py-2 text-xs font-semibold tracking-wide text-slate-500 uppercase;
+        @apply bg-slate-50 px-3 py-2.5 text-[11px] font-bold tracking-wider text-slate-500 uppercase first:rounded-l-lg last:rounded-r-lg;
     }
     .table td {
-        @apply border-b border-slate-100 px-3 py-2 align-middle;
+        @apply border-b border-slate-100 px-3 py-3 align-middle;
+    }
+    .table tbody tr {
+        @apply transition-colors hover:bg-brand-50/40;
+    }
+    .table tbody tr:last-child td {
+        @apply border-b-0;
     }
     .table .num {
-        @apply text-right tabular-nums;
+        @apply text-right whitespace-nowrap tabular-nums;
+    }
+    .link {
+        @apply font-bold text-brand-700 hover:underline;
+    }
+}
+
+@media print {
+    body {
+        @apply bg-white;
     }
 }

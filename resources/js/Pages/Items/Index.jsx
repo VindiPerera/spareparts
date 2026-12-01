@@ -1,16 +1,16 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { ArrowUpDown, PackagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Layout from '../../Components/Layout';
-import { Empty, Field, Modal, Pagination, SearchBar, TextField, titleCase, useMoney } from '../../Components/ui';
+import { Empty, Field, Modal, Pagination, SearchBar, StockBadge, TextField, titleCase, useMoney } from '../../Components/ui';
 
 const headings = { sales: 'Products & Services', repair: 'Labour & Services', spares: 'Spare Parts & Stock' };
 const typeLabel = (type) => ({ labour: 'Labour fee', spare: 'Spare part' })[type] ?? titleCase(type);
 
-export default function Index({ items, search, type }) {
+export default function Index({ items, search, type, stock: stockFilter, defaultLevel }) {
     const { portal } = usePage().props;
     const money = useMoney();
     const [editing, setEditing] = useState(null);
-    const [adjusting, setAdjusting] = useState(null);
     const base = `/${portal.key}/items`;
     const stock = portal.tracks_stock;
     const columns = stock ? 7 : 4;
@@ -20,13 +20,20 @@ export default function Index({ items, search, type }) {
     };
 
     return (
-        <Layout title={headings[portal.key]} actions={<button className="btn btn-primary" onClick={() => setEditing({})}>New item</button>}>
+        <Layout title={headings[portal.key]} actions={<button className="btn btn-primary" onClick={() => setEditing({})}><Plus />New item</button>}>
             <div className="card overflow-x-auto">
-                <SearchBar url={base} initial={search} params={{ type }} placeholder="Name or code">
+                <SearchBar url={base} initial={search} params={{ type, stock: stockFilter }} placeholder="Name or code">
                     {portal.item_types.length > 1 && (
                         <select className="input w-auto" value={type} onChange={(e) => router.get(base, { search, type: e.target.value })}>
                             <option value="">All types</option>
                             {portal.item_types.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
+                        </select>
+                    )}
+                    {stock && (
+                        <select className="input w-auto" value={stockFilter} onChange={(e) => router.get(base, { search, stock: e.target.value })}>
+                            <option value="">All stock levels</option>
+                            <option value="low">Low or out of stock</option>
+                            <option value="out">Out of stock</option>
                         </select>
                     )}
                 </SearchBar>
@@ -53,14 +60,22 @@ export default function Index({ items, search, type }) {
                                 {stock && (
                                     <>
                                         <td className="num">{money(item.cost_price)}</td>
-                                        <td className="num">{item.stock_qty}</td>
-                                        <td>{item.stock_qty <= item.reorder_level ? <span className="font-semibold text-red-700">Low</span> : 'OK'}</td>
+                                        <td className="num">
+                                            <div className="font-bold">{item.stock_qty}</div>
+                                            <div className="text-xs text-slate-400">min {item.reorder_level ?? defaultLevel}</div>
+                                        </td>
+                                        <td><StockBadge item={item} defaultLevel={defaultLevel} /></td>
                                     </>
                                 )}
                                 <td className="space-x-2 text-right whitespace-nowrap">
-                                    {stock && <button className="btn btn-sm" onClick={() => setAdjusting(item)}>Stock +/-</button>}
-                                    <button className="btn btn-sm" onClick={() => setEditing(item)}>Edit</button>
-                                    <button className="btn btn-sm btn-danger" onClick={() => remove(item)}>Delete</button>
+                                    {stock && (
+                                        <>
+                                            <Link className="btn btn-sm" href={`/${portal.key}/receiving/create?product=${item.id}`}><PackagePlus />Receive</Link>
+                                            <Link className="btn btn-sm" href={`/${portal.key}/adjustments?product=${item.id}`}><ArrowUpDown />Adjust</Link>
+                                        </>
+                                    )}
+                                    <button className="btn btn-sm" onClick={() => setEditing(item)}><Pencil />Edit</button>
+                                    <button className="btn btn-sm btn-danger" onClick={() => remove(item)}><Trash2 />Delete</button>
                                 </td>
                             </tr>
                         ))}
@@ -70,13 +85,12 @@ export default function Index({ items, search, type }) {
                 <Pagination page={items} />
             </div>
 
-            {editing && <ItemModal item={editing.id ? editing : null} onClose={() => setEditing(null)} />}
-            {adjusting && <StockModal item={adjusting} onClose={() => setAdjusting(null)} />}
+            {editing && <ItemModal item={editing.id ? editing : null} defaultLevel={defaultLevel} onClose={() => setEditing(null)} />}
         </Layout>
     );
 }
 
-function ItemModal({ item, onClose }) {
+function ItemModal({ item, defaultLevel, onClose }) {
     const { portal } = usePage().props;
     const stock = portal.tracks_stock;
     const form = useForm({
@@ -115,7 +129,7 @@ function ItemModal({ item, onClose }) {
                 {stock && (
                     <>
                         <TextField form={form} name="cost_price" label="Cost price" type="number" step="0.01" min="0" />
-                        <TextField form={form} name="reorder_level" label="Reorder level" type="number" step="0.01" min="0" />
+                        <TextField form={form} name="reorder_level" label="Low stock alert at" type="number" step="0.01" min="0" placeholder={`Default (${defaultLevel})`} />
                         {!item && <TextField form={form} name="stock_qty" label="Opening stock" type="number" step="0.01" min="0" />}
                     </>
                 )}
@@ -125,28 +139,6 @@ function ItemModal({ item, onClose }) {
                     Active (available when billing)
                 </label>
                 <button className="btn btn-primary sm:col-span-2" disabled={form.processing}>Save item</button>
-            </form>
-        </Modal>
-    );
-}
-
-function StockModal({ item, onClose }) {
-    const { portal } = usePage().props;
-    const form = useForm({ quantity: '', reason: 'Stock received' });
-
-    const submit = (e) => {
-        e.preventDefault();
-        form.post(`/${portal.key}/items/${item.id}/stock`, { preserveScroll: true, onSuccess: onClose });
-    };
-
-    return (
-        <Modal title={`Stock: ${item.name}`} onClose={onClose}>
-            <p className="mb-3">Current stock: <strong>{item.stock_qty}</strong></p>
-            <form onSubmit={submit} className="space-y-3">
-                <TextField form={form} name="quantity" label="Quantity to add (use a minus sign to remove)" type="number" step="0.01" required autoFocus />
-                <TextField form={form} name="reason" label="Reason" required />
-                {form.errors.items && <p className="text-xs text-red-600">{form.errors.items}</p>}
-                <button className="btn btn-primary w-full" disabled={form.processing}>Update stock</button>
             </form>
         </Modal>
     );

@@ -29,8 +29,8 @@ class DatabaseSeeder extends Seeder
             ['type' => 'service', 'name' => 'Wheel Alignment', 'unit_price' => 2500],
             ['type' => 'labour', 'name' => 'Tyre Fitting Labour', 'unit_price' => 500],
             ['type' => 'labour', 'name' => 'Puncture Repair Labour', 'unit_price' => 800],
-            ['type' => 'spare', 'name' => 'Sample Tyre Valve', 'sku' => 'SP-VALVE', 'unit_price' => 250, 'stock_qty' => 50, 'reorder_level' => 10],
-            ['type' => 'spare', 'name' => 'Sample Wheel Weight', 'sku' => 'SP-WEIGHT', 'unit_price' => 100, 'stock_qty' => 100, 'reorder_level' => 20],
+            ['type' => 'spare', 'name' => 'Sample Tyre Valve', 'sku' => 'SP-VALVE', 'unit_price' => 250, 'stock_qty' => 50],
+            ['type' => 'spare', 'name' => 'Sample Wheel Weight', 'sku' => 'SP-WEIGHT', 'unit_price' => 100, 'stock_qty' => 100],
         ];
 
         foreach ($items as $item) {

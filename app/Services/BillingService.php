@@ -6,6 +6,7 @@ use App\Models\Document;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Models\StockReceipt;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -152,7 +153,7 @@ class BillingService
             if (config("portals.{$invoice->portal}.tracks_stock")) {
                 foreach ($invoice->items as $item) {
                     if ($item->product_id) {
-                        $this->moveStock($item->product_id, $item->quantity, 'Void '.$invoice->number, $user, $invoice);
+                        $this->moveStock($item->product_id, $item->quantity, 'void', 'Void '.$invoice->number, $user, ['document_id' => $invoice->id]);
                     }
                 }
             }
@@ -161,9 +162,79 @@ class BillingService
         });
     }
 
-    public function moveStock(int $productId, float $quantity, string $reason, User $user, ?Document $document = null): void
+    /**
+     * Receive parts from a supplier: adds the stock and records the latest cost price.
+     */
+    public function receiveStock(array $data, User $user): StockReceipt
     {
-        DB::transaction(function () use ($productId, $quantity, $reason, $user, $document) {
+        return DB::transaction(function () use ($data, $user) {
+            // Same product order as sales, so receiving and selling cannot deadlock.
+            $lines = collect($data['items'])->sortBy('product_id')->values();
+            $names = Product::whereIn('id', $lines->pluck('product_id'))->pluck('name', 'id');
+
+            $receipt = StockReceipt::create([
+                'number' => $this->nextNumber('GRN'),
+                'user_id' => $user->id,
+                'supplier' => $data['supplier'] ?? null,
+                'supplier_invoice_no' => $data['supplier_invoice_no'] ?? null,
+                'date' => $data['date'],
+                'notes' => $data['notes'] ?? null,
+                'total' => 0,
+            ]);
+
+            foreach ($lines as $line) {
+                $quantity = round((float) $line['quantity'], 2);
+                $cost = round((float) $line['cost_price'], 2);
+
+                $receipt->items()->create([
+                    'product_id' => $line['product_id'],
+                    'description' => $names[$line['product_id']],
+                    'quantity' => $quantity,
+                    'cost_price' => $cost,
+                    'total' => round($quantity * $cost, 2),
+                ]);
+
+                $this->moveStock((int) $line['product_id'], $quantity, 'receipt', 'Received '.$receipt->number, $user, ['stock_receipt_id' => $receipt->id]);
+                Product::whereKey($line['product_id'])->update(['cost_price' => $cost]);
+            }
+
+            $receipt->update(['total' => round($receipt->items()->sum('total'), 2)]);
+
+            return $receipt;
+        });
+    }
+
+    /**
+     * Manual stock correction. Mode "add" or "remove" changes the stock by the
+     * quantity; "count" sets the stock to the quantity actually counted.
+     */
+    public function adjustStock(int $productId, string $mode, float $quantity, string $reason, ?string $note, User $user): void
+    {
+        DB::transaction(function () use ($productId, $mode, $quantity, $reason, $note, $user) {
+            $product = Product::query()->lockForUpdate()->findOrFail($productId);
+
+            $change = match ($mode) {
+                'add' => $quantity,
+                'remove' => -$quantity,
+                'count' => round($quantity - $product->stock_qty, 2),
+            };
+
+            if ($change == 0) {
+                $this->fail('quantity', 'The stock is already '.$product->stock_qty.'. Nothing to adjust.');
+            }
+
+            if ($product->stock_qty + $change < 0) {
+                $this->fail('quantity', 'You can remove at most '.$product->stock_qty.'.');
+            }
+
+            $this->moveStock($productId, $change, 'adjustment', $reason, $user, ['note' => $note]);
+        });
+    }
+
+    /** The only place stock changes. Every change is written to the stock history. */
+    public function moveStock(int $productId, float $quantity, string $type, string $reason, User $user, array $extra = []): void
+    {
+        DB::transaction(function () use ($productId, $quantity, $type, $reason, $user, $extra) {
             $product = Product::query()->lockForUpdate()->findOrFail($productId);
             $newQty = round($product->stock_qty + $quantity, 2);
 
@@ -174,10 +245,12 @@ class BillingService
             $product->update(['stock_qty' => $newQty]);
 
             StockMovement::create([
+                ...$extra,
                 'product_id' => $product->id,
-                'document_id' => $document?->id,
                 'user_id' => $user->id,
+                'type' => $type,
                 'quantity' => $quantity,
+                'balance_after' => $newQty,
                 'reason' => $reason,
             ]);
         });
@@ -192,7 +265,7 @@ class BillingService
             ->sortKeys();
 
         foreach ($quantities as $productId => $quantity) {
-            $this->moveStock($productId, -$quantity, 'Sale '.$document->number, $user, $document);
+            $this->moveStock($productId, -$quantity, 'sale', 'Sale '.$document->number, $user, ['document_id' => $document->id]);
         }
     }
 

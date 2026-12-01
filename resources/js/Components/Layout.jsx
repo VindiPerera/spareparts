@@ -1,18 +1,18 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    ArrowUpDown, BarChart3, BellRing, Boxes, CalendarDays, CircleCheck, FileText, HandCoins, History, LayoutDashboard, LogOut, Menu, Package, PackagePlus,
+    ReceiptText, Settings, ShieldCheck, ShoppingCart, TriangleAlert, UserCog, Users, Wrench, X,
+} from 'lucide-react';
+import { useState } from 'react';
 
-const accents = {
-    sales: 'bg-blue-900',
-    repair: 'bg-emerald-900',
-    spares: 'bg-amber-900',
-    admin: 'bg-slate-900',
-};
+export const portalIcons = { sales: FileText, repair: Wrench, spares: ShoppingCart, admin: ShieldCheck };
 
 function menuFor(portal) {
     if (!portal) {
         return [
-            ['Overview', '/admin'],
-            ['Users', '/admin/users'],
-            ['Settings', '/admin/settings'],
+            ['Overview', '/admin', LayoutDashboard],
+            ['Users', '/admin/users', UserCog],
+            ['Settings', '/admin/settings', Settings],
         ];
     }
 
@@ -20,94 +20,151 @@ function menuFor(portal) {
 
     return {
         sales: [
-            ['Dashboard', base],
-            ['Quotations', `${base}/quotations`],
-            ['Invoices', `${base}/invoices`],
-            ['Customers', `${base}/customers`],
-            ['Products & Services', `${base}/items`],
-            ['Sales Report', `${base}/reports`],
+            ['Dashboard', base, LayoutDashboard],
+            ['Quotations', `${base}/quotations`, FileText],
+            ['Invoices', `${base}/invoices`, ReceiptText],
+            ['Customers', `${base}/customers`, Users],
+            ['Products & Services', `${base}/items`, Package],
+            ['Sales Report', `${base}/reports`, BarChart3],
         ],
         repair: [
-            ['Dashboard', base],
-            ['Repair Invoices', `${base}/invoices`],
-            ['Customers', `${base}/customers`],
-            ['Labour & Services', `${base}/items`],
-            ['Repair Report', `${base}/reports`],
+            ['Dashboard', base, LayoutDashboard],
+            ['Repair Invoices', `${base}/invoices`, ReceiptText],
+            ['Customers', `${base}/customers`, Users],
+            ['Labour & Services', `${base}/items`, HandCoins],
+            ['Repair Report', `${base}/reports`, BarChart3],
         ],
         spares: [
-            ['Dashboard', base],
-            ['POS', `${base}/pos`],
-            ['Bills', `${base}/invoices`],
-            ['Spare Parts & Stock', `${base}/items`],
-            ['Customers', `${base}/customers`],
-            ['Sales Report', `${base}/reports`],
+            ['Dashboard', base, LayoutDashboard],
+            ['POS', `${base}/pos`, ShoppingCart],
+            ['Bills', `${base}/invoices`, ReceiptText],
+            ['Sales History', `${base}/sales-history`, History],
+            ['Spare Parts & Stock', `${base}/items`, Boxes],
+            ['Stock Receiving', `${base}/receiving`, PackagePlus],
+            ['Stock Adjustments', `${base}/adjustments`, ArrowUpDown],
+            ['Stock Settings', `${base}/stock-settings`, BellRing],
+            ['Customers', `${base}/customers`, Users],
+            ['Sales Report', `${base}/reports`, BarChart3],
         ],
     }[portal.key];
 }
 
 export default function Layout({ title, actions, children }) {
-    const { auth, portal, portals, business, flash, errors } = usePage().props;
+    const { auth, portal, portals, business, flash, errors, lowStockCount } = usePage().props;
+    const [open, setOpen] = useState(false);
     const url = usePage().url.split('?')[0];
     const area = portal?.key ?? 'admin';
     const isActive = (href) => (href === `/${area}` ? url === href : url.startsWith(href));
     const pageError = errors.delete || errors.document;
+    const AreaIcon = portalIcons[area];
+    const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const switchable = [...Object.entries(portals).map(([key, p]) => [key, p.name]), ['admin', 'Administration']];
 
     return (
-        <div className="min-h-screen md:flex">
+        <div className="min-h-screen lg:flex">
             <Head title={title} />
 
-            <aside className={`flex flex-col text-white md:sticky md:top-0 md:h-screen md:w-60 ${accents[area]}`}>
-                <div className="border-b border-white/15 p-4">
-                    {business.logo && <img src={business.logo} alt="" className="mb-2 max-h-14 rounded bg-white p-1" />}
-                    <div className="font-bold">{business.name}</div>
-                    <div className="text-xs text-white/70">{portal?.name ?? 'Administration'}</div>
+            {open && <div className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" onClick={() => setOpen(false)} />}
+
+            <aside
+                className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 print:hidden ${open ? 'translate-x-0' : '-translate-x-full'}`}
+            >
+                <button type="button" className="absolute top-3 right-3 rounded-lg p-1 text-slate-400 lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu">
+                    <X className="size-5" />
+                </button>
+
+                <div className="px-5 pt-5 pb-4">
+                    <img src={business.logo} alt={business.name} className="mx-auto max-h-24 w-auto" />
+                    <div className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-brand-900 px-3 py-2 text-xs font-bold text-white">
+                        <AreaIcon className="size-4 text-brand-300" />
+                        {portal?.name ?? 'Administration'}
+                    </div>
                 </div>
 
-                <nav className="flex flex-wrap gap-1 p-2 md:flex-1 md:flex-col md:flex-nowrap md:overflow-y-auto">
-                    {menuFor(portal).map(([label, href]) => (
-                        <Link key={href} href={href} className={`rounded-md px-3 py-2 font-medium ${isActive(href) ? 'bg-white/20' : 'hover:bg-white/10'}`}>
+                <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-3">
+                    {menuFor(portal).map(([label, href, Icon]) => (
+                        <Link
+                            key={href}
+                            href={href}
+                            className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-semibold transition ${
+                                isActive(href) ? 'bg-brand-600 text-white shadow-md shadow-brand-600/25' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'
+                            }`}
+                        >
+                            <Icon className="size-[18px]" />
                             {label}
+                            {lowStockCount > 0 && href.endsWith('/items') && (
+                                <span className="ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-amber-950" title={`${lowStockCount} parts are low on stock`}>
+                                    {lowStockCount}
+                                </span>
+                            )}
                         </Link>
                     ))}
 
                     {auth.user.role === 'admin' && (
-                        <div className="flex flex-wrap gap-1 md:mt-4 md:flex-col md:border-t md:border-white/15 md:pt-3">
-                            <span className="px-3 text-xs text-white/60 uppercase">Switch portal</span>
-                            {Object.entries(portals)
+                        <div className="mt-4 border-t border-slate-100 pt-4">
+                            <div className="mb-1 px-3.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">Switch portal</div>
+                            {switchable
                                 .filter(([key]) => key !== area)
-                                .map(([key, p]) => (
-                                    <Link key={key} href={`/${key}`} className="rounded-md px-3 py-1 hover:bg-white/10">
-                                        {p.name}
-                                    </Link>
-                                ))}
-                            {portal && (
-                                <Link href="/admin" className="rounded-md px-3 py-1 hover:bg-white/10">
-                                    Administration
-                                </Link>
-                            )}
+                                .map(([key, name]) => {
+                                    const Icon = portalIcons[key];
+
+                                    return (
+                                        <Link key={key} href={`/${key}`} className="flex items-center gap-3 rounded-xl px-3.5 py-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900">
+                                            <Icon className="size-4" />
+                                            {name}
+                                        </Link>
+                                    );
+                                })}
                         </div>
                     )}
                 </nav>
 
-                <div className="border-t border-white/15 p-3">
-                    <div className="mb-2 text-xs text-white/70">{auth.user.name}</div>
-                    <button type="button" className="w-full rounded-md border border-white/30 py-1.5 hover:bg-white/10" onClick={() => router.post('/logout', { area })}>
-                        Sign out
+                <div className="m-3 flex items-center gap-3 rounded-2xl bg-slate-50 p-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-800 font-bold text-white">
+                        {auth.user.name.charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <div className="truncate font-bold text-slate-900">{auth.user.name}</div>
+                        <div className="truncate text-xs text-slate-500">{auth.user.email}</div>
+                    </div>
+                    <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600" title="Sign out" aria-label="Sign out" onClick={() => router.post('/logout', { area })}>
+                        <LogOut className="size-[18px]" />
                     </button>
                 </div>
             </aside>
 
-            <main className="min-w-0 flex-1 p-4 md:p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                    <h1 className="text-xl font-bold">{title}</h1>
+            <div className="min-w-0 flex-1">
+                <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3.5 backdrop-blur lg:px-8 print:hidden">
+                    <button type="button" className="rounded-lg p-1.5 hover:bg-slate-100 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+                        <Menu className="size-5" />
+                    </button>
+                    <div className="mr-auto">
+                        <h1 className="text-lg font-extrabold">{title}</h1>
+                        <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                            <CalendarDays className="size-3.5" />
+                            {today}
+                        </div>
+                    </div>
                     <div className="flex flex-wrap gap-2">{actions}</div>
-                </div>
+                </header>
 
-                {flash.success && <div className="mb-4 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-2 text-emerald-800">{flash.success}</div>}
-                {pageError && <div className="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-red-800">{pageError}</div>}
+                <main className="p-4 lg:p-8">
+                    {flash.success && (
+                        <div className="mb-4 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 font-semibold text-brand-800 print:hidden">
+                            <CircleCheck className="size-5" />
+                            {flash.success}
+                        </div>
+                    )}
+                    {pageError && (
+                        <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-700">
+                            <TriangleAlert className="size-5" />
+                            {pageError}
+                        </div>
+                    )}
 
-                {children}
-            </main>
+                    {children}
+                </main>
+            </div>
         </div>
     );
 }

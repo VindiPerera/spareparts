@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\Setting;
 use App\Services\BillingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,16 +21,22 @@ class ItemController extends Controller
         $types = $this->types($request);
         $search = trim((string) $request->query('search'));
         $type = $request->query('type');
+        $level = Setting::lowStockLevel();
+        $stock = config('portals.'.$request->segment(1).'.tracks_stock') ? $request->query('stock') : null;
 
         return Inertia::render('Items/Index', [
             'search' => $search,
             'type' => in_array($type, $types, true) ? $type : '',
+            'stock' => in_array($stock, ['low', 'out'], true) ? $stock : '',
+            'defaultLevel' => $level,
             'items' => Product::query()
                 ->whereIn('type', $types)
                 ->when(in_array($type, $types, true), fn ($q) => $q->where('type', $type))
                 ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
                     ->where('name', 'like', "%$search%")
                     ->orWhere('sku', 'like', "%$search%")))
+                ->when($stock === 'low', fn ($q) => $q->lowStock($level))
+                ->when($stock === 'out', fn ($q) => $q->where('stock_qty', '<=', 0))
                 ->orderBy('name')
                 ->paginate(20)
                 ->withQueryString(),
@@ -45,7 +52,7 @@ class ItemController extends Controller
             $item = Product::create([...$data, 'stock_qty' => 0]);
 
             if ($opening > 0) {
-                $billing->moveStock($item->id, $opening, 'Opening stock', $request->user());
+                $billing->moveStock($item->id, $opening, 'opening', 'Opening stock', $request->user());
             }
         });
 
@@ -70,20 +77,6 @@ class ItemController extends Controller
         $item->delete();
 
         return back()->with('success', 'Item deleted. Old bills keep their lines.');
-    }
-
-    public function adjustStock(Request $request, Product $item, BillingService $billing)
-    {
-        $this->authorizeItem($request, $item);
-
-        $data = $request->validate([
-            'quantity' => ['required', 'numeric', 'not_in:0', 'between:-1000000,1000000'],
-            'reason' => ['required', 'string', 'max:100'],
-        ]);
-
-        $billing->moveStock($item->id, round((float) $data['quantity'], 2), $data['reason'], $request->user());
-
-        return back()->with('success', 'Stock updated.');
     }
 
     private function types(Request $request): array
@@ -111,7 +104,6 @@ class ItemController extends Controller
         ]);
 
         $data['cost_price'] = $data['cost_price'] ?? 0;
-        $data['reorder_level'] = $data['reorder_level'] ?? 0;
 
         return $data;
     }

@@ -22,6 +22,7 @@ class OverviewController extends Controller
         return Inertia::render('Admin/Overview', [
             'from' => $from,
             'to' => $to,
+            'daily' => $reports->daily(null),
             'reports' => collect(config('portals'))->map(fn ($config, $key) => $reports->summary($key, $from, $to)),
         ]);
     }

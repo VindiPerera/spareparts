@@ -10,6 +10,8 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SalesHistoryController;
+use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -38,7 +40,15 @@ foreach (config('portals') as $key => $portal) {
         Route::delete('/items/{item}', [ItemController::class, 'destroy']);
 
         if ($portal['tracks_stock']) {
-            Route::post('/items/{item}/stock', [ItemController::class, 'adjustStock']);
+            Route::get('/receiving', [StockController::class, 'receipts']);
+            Route::get('/receiving/create', [StockController::class, 'createReceipt']);
+            Route::post('/receiving', [StockController::class, 'storeReceipt']);
+            Route::get('/receiving/{receipt}', [StockController::class, 'showReceipt'])->whereNumber('receipt');
+            Route::get('/adjustments', [StockController::class, 'adjustments']);
+            Route::post('/adjustments', [StockController::class, 'storeAdjustment']);
+            Route::get('/stock-settings', [StockController::class, 'settings']);
+            Route::post('/stock-settings', [StockController::class, 'updateSettings']);
+            Route::get('/sales-history', SalesHistoryController::class);
             Route::get('/pos', [PosController::class, 'index']);
             Route::post('/pos', [PosController::class, 'store']);
         }

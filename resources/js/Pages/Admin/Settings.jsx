@@ -1,8 +1,9 @@
 import { useForm } from '@inertiajs/react';
+import { Building2, Image, ReceiptText, Save } from 'lucide-react';
 import Layout from '../../Components/Layout';
 import { Field, TextField } from '../../Components/ui';
 
-export default function Settings({ settings, images }) {
+export default function Settings({ settings, images, defaultLogo }) {
     const form = useForm({
         ...settings,
         logo: null,
@@ -29,6 +30,12 @@ export default function Settings({ settings, images }) {
                 <input type="file" className="input" accept="image/png,image/jpeg" onChange={(e) => form.setData(name, e.target.files[0] ?? null)} />
             </Field>
             <p className="mt-1 text-xs text-slate-500">{hint}</p>
+            {name === 'logo' && !images.logo && (
+                <div className="mt-2">
+                    <img src={defaultLogo} alt="" className="max-h-24 rounded-xl border border-slate-200 p-2" />
+                    <p className="mt-1 text-xs text-slate-500">Using the company logo. Upload a file to replace it.</p>
+                </div>
+            )}
             {images[name] && (
                 <div className="mt-2">
                     <img src={images[name]} alt="" className="max-h-24 rounded border p-1" />
@@ -44,12 +51,12 @@ export default function Settings({ settings, images }) {
     return (
         <Layout title="Settings">
             <form onSubmit={submit} className="space-y-4">
-                <Section title="Logo and header">
+                <Section title="Logo and header" icon={Image}>
                     {upload('logo', 'Business logo', 'PNG or JPG, up to 2 MB. Shown on login pages, menus, PDFs and receipts.')}
                     {upload('header_image', 'PDF header banner (optional)', 'A wide letterhead image, up to 4 MB. When set, it replaces the logo and business details at the top of A4 PDFs.')}
                 </Section>
 
-                <Section title="Business details">
+                <Section title="Business details" icon={Building2}>
                     <TextField form={form} name="business_name" label="Business name *" required />
                     <TextField form={form} name="tagline" label="Tagline" />
                     <TextField form={form} name="phone" label="Phone numbers" />
@@ -59,7 +66,7 @@ export default function Settings({ settings, images }) {
                     <TextField form={form} name="address" label="Address" textarea className="md:col-span-2" />
                 </Section>
 
-                <Section title="Billing">
+                <Section title="Billing" icon={ReceiptText}>
                     <TextField form={form} name="currency" label="Currency symbol *" required />
                     <TextField form={form} name="tax_label" label="Tax name *" required />
                     <TextField form={form} name="tax_rate" label="Default tax % *" type="number" step="0.01" min="0" max="100" required />
@@ -69,16 +76,16 @@ export default function Settings({ settings, images }) {
                     <TextField form={form} name="footer_note" label="Footer message" className="md:col-span-2" />
                 </Section>
 
-                <button className="btn btn-primary" disabled={form.processing}>Save settings</button>
+                <button className="btn btn-primary" disabled={form.processing}><Save />Save settings</button>
             </form>
         </Layout>
     );
 }
 
-function Section({ title, children }) {
+function Section({ title, icon: Icon, children }) {
     return (
         <div className="card">
-            <h2 className="mb-3 font-semibold">{title}</h2>
+            <h2 className="card-title"><Icon /> {title}</h2>
             <div className="grid gap-3 md:grid-cols-2">{children}</div>
         </div>
     );

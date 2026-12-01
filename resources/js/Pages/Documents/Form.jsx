@@ -1,4 +1,5 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
+import { ArrowLeft, Plus, Save, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import CustomerModal from '../../Components/CustomerModal';
 import Layout from '../../Components/Layout';
@@ -73,7 +74,7 @@ export default function Form({ type, document, customers, catalog, defaults }) {
     return (
         <Layout
             title={document ? `Edit ${document.number}` : `New ${label.toLowerCase()}`}
-            actions={<Link href={document ? `${base}/${document.id}` : base} className="btn">Cancel</Link>}
+            actions={<Link href={document ? `${base}/${document.id}` : base} className="btn"><ArrowLeft />Cancel</Link>}
         >
             <form onSubmit={submit} className="space-y-4">
                 {form.errors.document && <div className="card text-red-700">{form.errors.document}</div>}
@@ -89,7 +90,7 @@ export default function Form({ type, document, customers, catalog, defaults }) {
                                     </option>
                                 ))}
                             </select>
-                            <button type="button" className="btn whitespace-nowrap" onClick={() => setAddingCustomer(true)}>+ New</button>
+                            <button type="button" className="btn whitespace-nowrap" onClick={() => setAddingCustomer(true)}><UserPlus />New</button>
                         </div>
                     </Field>
                     <TextField form={form} name="date" label="Date *" type="date" required />
@@ -118,7 +119,7 @@ export default function Form({ type, document, customers, catalog, defaults }) {
                         </select>
                         {portal.item_types.map((t) => (
                             <button key={t} type="button" className="btn" onClick={() => addCustomLine(t)}>
-                                + Custom {kindLabel(t).toLowerCase()}
+                                <Plus />Custom {kindLabel(t).toLowerCase()}
                             </button>
                         ))}
                     </div>
@@ -151,7 +152,7 @@ export default function Form({ type, document, customers, catalog, defaults }) {
                                         <td className="num">{money(lineTotal(line))}</td>
                                         <td>
                                             <button type="button" className="btn btn-sm btn-danger" onClick={() => setItems(items.filter((_, x) => x !== i))}>
-                                                ✕
+                                                <Trash2 aria-label="Remove line" />
                                             </button>
                                         </td>
                                     </tr>
@@ -176,7 +177,7 @@ export default function Form({ type, document, customers, catalog, defaults }) {
                         <Row label={business.tax_label} value={money(tax)} />
                         <div className="border-t pt-2 text-lg font-bold"><Row label="Total" value={money(total)} /></div>
                         <button className="btn btn-primary w-full" disabled={form.processing || items.length === 0}>
-                            Save {label.toLowerCase()}
+                            <Save />Save {label.toLowerCase()}
                         </button>
                     </div>
                 </div>
