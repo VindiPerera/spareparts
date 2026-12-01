@@ -100,7 +100,8 @@ export default function Layout({ title, actions, children }) {
                         </Link>
                     ))}
 
-                    {auth.user.role === 'admin' && (
+                    {/* The Quotation & Invoice portal does not offer portal switching. */}
+                    {auth.user.role === 'admin' && area !== 'sales' && (
                         <div className="mt-4 border-t border-slate-100 pt-4">
                             <div className="mb-1 px-3.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">Switch portal</div>
                             {switchable
