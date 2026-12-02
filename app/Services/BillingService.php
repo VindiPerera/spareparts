@@ -32,7 +32,12 @@ class BillingService
             }
 
             $lines = $this->buildLines($data['items']);
-            $totals = $this->totals($lines, (float) ($data['discount'] ?? 0), (float) ($data['tax_rate'] ?? 0));
+            $totals = $this->totals(
+                $lines,
+                (float) ($data['discount'] ?? 0),
+                (float) ($data['discount_percent'] ?? 0),
+                (float) ($data['tax_rate'] ?? 0),
+            );
 
             $attributes = [
                 'customer_id' => $data['customer_id'] ?? null,
@@ -87,7 +92,8 @@ class BillingService
             $invoice = Document::create([
                 ...$quotation->only([
                     'portal', 'customer_id', 'vehicle_no', 'vehicle_model', 'mileage', 'technician',
-                    'notes', 'subtotal', 'discount', 'tax_rate', 'tax', 'total',
+                    'notes', 'subtotal', 'discount', 'discount_percent', 'discount_percent_amount',
+                    'tax_rate', 'tax', 'total',
                 ]),
                 'number' => $this->nextNumber(config("portals.{$quotation->portal}.prefixes.invoice")),
                 'type' => 'invoice',
@@ -287,23 +293,32 @@ class BillingService
         }, array_values($items));
     }
 
-    private function totals(array $lines, float $discount, float $taxRate): array
+    /**
+     * Both discounts come off the subtotal before tax: the percentage
+     * ("discount_percent") and the fixed amount ("discount").
+     */
+    private function totals(array $lines, float $discount, float $discountPercent, float $taxRate): array
     {
         $subtotal = round(array_sum(array_column($lines, 'total')), 2);
         $discount = round($discount, 2);
+        $discountPercent = round($discountPercent, 2);
+        $percentAmount = round($subtotal * $discountPercent / 100, 2);
 
-        if ($discount > $subtotal) {
-            $this->fail('discount', 'Discount cannot be more than the subtotal.');
+        if ($percentAmount + $discount > $subtotal) {
+            $this->fail('discount', 'Total discount cannot be more than the subtotal.');
         }
 
-        $tax = round(($subtotal - $discount) * $taxRate / 100, 2);
+        $afterDiscount = round($subtotal - $percentAmount - $discount, 2);
+        $tax = round($afterDiscount * $taxRate / 100, 2);
 
         return [
             'subtotal' => $subtotal,
             'discount' => $discount,
+            'discount_percent' => $discountPercent,
+            'discount_percent_amount' => $percentAmount,
             'tax_rate' => $taxRate,
             'tax' => $tax,
-            'total' => round($subtotal - $discount + $tax, 2),
+            'total' => round($afterDiscount + $tax, 2),
         ];
     }
 

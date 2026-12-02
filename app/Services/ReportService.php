@@ -15,7 +15,7 @@ class ReportService
         $invoices = $this->invoices($portal)->whereDate('date', '>=', $from)->whereDate('date', '<=', $to);
 
         $totals = (clone $invoices)
-            ->selectRaw('COUNT(*) as bills, COALESCE(SUM(total), 0) as sales, COALESCE(SUM(total - paid), 0) as outstanding, COALESCE(SUM(discount), 0) as discount')
+            ->selectRaw('COUNT(*) as bills, COALESCE(SUM(total), 0) as sales, COALESCE(SUM(total - paid), 0) as outstanding, COALESCE(SUM(discount + discount_percent_amount), 0) as discount')
             ->toBase()
             ->first();
 

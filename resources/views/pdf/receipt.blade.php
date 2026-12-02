@@ -42,6 +42,7 @@
     <div class="line"></div>
     <table>
         <tr><td>Subtotal</td><td class="right">{{ $money($document->subtotal) }}</td></tr>
+        @if ($document->discount_percent_amount > 0) <tr><td>Discount ({{ $qty($document->discount_percent) }}%)</td><td class="right">- {{ $money($document->discount_percent_amount) }}</td></tr> @endif
         @if ($document->discount > 0) <tr><td>Discount</td><td class="right">- {{ $money($document->discount) }}</td></tr> @endif
         @if ($document->tax > 0) <tr><td>{{ $settings['tax_label'] }}</td><td class="right">{{ $money($document->tax) }}</td></tr> @endif
         <tr class="bold"><td>TOTAL ({{ $settings['currency'] }})</td><td class="right">{{ $money($document->total) }}</td></tr>

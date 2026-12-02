@@ -13,7 +13,7 @@ class Document extends Model
     protected $fillable = [
         'number', 'portal', 'type', 'status', 'customer_id', 'user_id', 'converted_from_id',
         'date', 'due_date', 'vehicle_no', 'vehicle_model', 'mileage', 'technician', 'notes',
-        'subtotal', 'discount', 'tax_rate', 'tax', 'total', 'paid',
+        'subtotal', 'discount', 'discount_percent', 'discount_percent_amount', 'tax_rate', 'tax', 'total', 'paid',
     ];
 
     protected $appends = ['balance'];
@@ -25,6 +25,8 @@ class Document extends Model
             'due_date' => 'date:Y-m-d',
             'subtotal' => 'float',
             'discount' => 'float',
+            'discount_percent' => 'float',
+            'discount_percent_amount' => 'float',
             'tax_rate' => 'float',
             'tax' => 'float',
             'total' => 'float',
