@@ -118,6 +118,33 @@ class WorkshopTest extends TestCase
         $this->get("/sales/quotations/{$quotation->id}/pdf")->assertOk();
     }
 
+    public function test_percentage_discount_is_added_to_the_fixed_discount(): void
+    {
+        $this->actingAs($this->user('sales'));
+
+        $this->post('/sales/quotations', $this->payload('product', ['discount_percent' => 10]))->assertSessionHasNoErrors();
+        $quotation = Document::firstOrFail();
+
+        // 2000 - 10% (200) - 100 = 1700, + 10% tax (170) = 1870
+        $this->assertSame(10.0, $quotation->discount_percent);
+        $this->assertSame(200.0, $quotation->discount_percent_amount);
+        $this->assertSame(100.0, $quotation->discount);
+        $this->assertSame(170.0, $quotation->tax);
+        $this->assertSame(1870.0, $quotation->total);
+
+        $this->get("/sales/quotations/{$quotation->id}/pdf")->assertOk();
+
+        $this->post("/sales/quotations/{$quotation->id}/convert")->assertSessionHasNoErrors();
+        $invoice = Document::where('type', 'invoice')->sole();
+        $this->assertSame(200.0, $invoice->discount_percent_amount);
+        $this->assertSame(1870.0, $invoice->total);
+
+        $this->post('/sales/quotations', $this->payload('product', ['discount_percent' => 100]))
+            ->assertSessionHasErrors('discount');
+        $this->post('/sales/quotations', $this->payload('product', ['discount_percent' => 150]))
+            ->assertSessionHasErrors('discount_percent');
+    }
+
     public function test_repair_invoice_has_labour_fees_and_never_touches_stock(): void
     {
         $this->actingAs($this->user('repair'));

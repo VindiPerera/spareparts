@@ -222,6 +222,7 @@ class DocumentController extends Controller
             'technician' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'discount' => ['nullable', 'numeric', 'min:0'],
+            'discount_percent' => ['nullable', 'numeric', 'between:0,100'],
             'tax_rate' => ['nullable', 'numeric', 'between:0,100'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['nullable', Rule::exists('products', 'id')->whereIn('type', $types)],

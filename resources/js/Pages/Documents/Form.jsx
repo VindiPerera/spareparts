@@ -28,6 +28,7 @@ export default function Form({ type, document, customers, catalog, defaults }) {
         technician: document?.technician ?? '',
         notes: document?.notes ?? '',
         discount: document?.discount || '',
+        discount_percent: document?.discount_percent || '',
         tax_rate: document?.tax_rate ?? defaults.tax_rate,
         items: document?.items.map(withKey) ?? [],
     });
@@ -35,9 +36,13 @@ export default function Form({ type, document, customers, catalog, defaults }) {
     const items = form.data.items;
     const lineTotal = (line) => round2(round2(line.quantity) * round2(line.unit_price));
     const subtotal = round2(items.reduce((sum, line) => sum + lineTotal(line), 0));
+    // Same order as the server: percentage and fixed discount both come off the subtotal, then tax.
+    const discountPercent = round2(form.data.discount_percent);
+    const percentAmount = round2((subtotal * discountPercent) / 100);
     const discount = round2(form.data.discount);
-    const tax = round2(((subtotal - discount) * Number(form.data.tax_rate || 0)) / 100);
-    const total = round2(subtotal - discount + tax);
+    const afterDiscount = round2(subtotal - percentAmount - discount);
+    const tax = round2((afterDiscount * Number(form.data.tax_rate || 0)) / 100);
+    const total = round2(afterDiscount + tax);
 
     const setItems = (next) => form.setData('items', next);
     const setLine = (index, changes) => setItems(items.map((line, i) => (i === index ? { ...line, ...changes } : line)));
@@ -170,10 +175,13 @@ export default function Form({ type, document, customers, catalog, defaults }) {
                     </div>
                     <div className="card space-y-2">
                         <Row label="Subtotal" value={money(subtotal)} />
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <TextField form={form} name="discount_percent" label="Discount %" type="number" step="0.01" min="0" max="100" />
                             <TextField form={form} name="discount" label={`Discount (${business.currency})`} type="number" step="0.01" min="0" />
                             <TextField form={form} name="tax_rate" label={`${business.tax_label} %`} type="number" step="0.01" min="0" max="100" />
                         </div>
+                        {percentAmount > 0 && <Row label={`Discount (${discountPercent}%)`} value={`- ${money(percentAmount)}`} />}
+                        {discount > 0 && <Row label="Discount" value={`- ${money(discount)}`} />}
                         <Row label={business.tax_label} value={money(tax)} />
                         <div className="border-t pt-2 text-lg font-bold"><Row label="Total" value={money(total)} /></div>
                         <button className="btn btn-primary w-full" disabled={form.processing || items.length === 0}>

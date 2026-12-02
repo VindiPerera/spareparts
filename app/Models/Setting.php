@@ -19,8 +19,7 @@ class Setting extends Model
     public const DEFAULTS = [
         'business_name' => 'EV Discover Technology (Pvt) Ltd',
         'tagline' => 'Powering Your Drive',
-        'address' => "S. Akeel Fazal 427/9
-Kotuwila
+        'address' => "427/9, Kotuwila
 Wellampitiya 10600",
         'phone' => '+94 71 655 1356',
         'email' => 'evdiscovertech@gmail.com',

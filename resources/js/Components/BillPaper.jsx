@@ -115,6 +115,9 @@ export default function BillPaper({ document: doc, company }) {
 
                 <div className="w-full space-y-2 sm:w-80">
                     <Row label="Subtotal" value={money(doc.subtotal)} />
+                    {doc.discount_percent_amount > 0 && (
+                        <Row label={`Discount (${doc.discount_percent}%)`} value={`- ${money(doc.discount_percent_amount)}`} />
+                    )}
                     {doc.discount > 0 && <Row label="Discount" value={`- ${money(doc.discount)}`} />}
                     {doc.tax > 0 && <Row label={`${business.tax_label} (${doc.tax_rate}%)`} value={money(doc.tax)} />}
                     <div className="border-t border-slate-200 pt-2 font-extrabold text-slate-900"><Row label="Total" value={money(doc.total)} /></div>
