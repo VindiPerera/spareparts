@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // The shop computer sends its data here. Empty switches sync off. See SYNC.md.
+    'sync' => [
+        'key' => env('SYNC_KEY'),
+    ],
+
 ];
