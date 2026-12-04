@@ -21,7 +21,8 @@ class PortalAccess
         }
 
         if (! $user) {
-            return redirect("/$portal/login");
+            // Remembers the page that was asked for, so signing in can return to it.
+            return redirect()->guest("/$portal/login");
         }
 
         abort_unless($user->canAccess($portal), 403, 'Your account cannot open this portal.');

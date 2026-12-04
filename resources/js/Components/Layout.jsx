@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    ArrowUpDown, BarChart3, BellRing, Boxes, CalendarDays, CircleCheck, FileText, HandCoins, History, LayoutDashboard, LogOut, Menu, Package, PackagePlus,
+    ArrowUpDown, Banknote, BarChart3, BellRing, Boxes, CalendarDays, CircleCheck, FileText, HandCoins, History, LayoutDashboard, LogOut, Menu, Package, PackagePlus,
     ReceiptText, Settings, ShieldCheck, ShoppingCart, TriangleAlert, UserCog, Users, Wrench, X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -13,6 +13,8 @@ function menuFor(portal) {
         return [
             ['Overview', '/admin', LayoutDashboard],
             ['Users', '/admin/users', UserCog],
+            ['Employees', '/admin/employees', Users],
+            ['Payroll', '/admin/payslips', Banknote],
             ['Settings', '/admin/settings', Settings],
         ];
     }
@@ -103,8 +105,7 @@ export default function Layout({ title, actions, children }) {
                         </Link>
                     ))}
 
-                    {/* The Quotation & Invoice portal does not offer portal switching. */}
-                    {auth.user.role === 'admin' && area !== 'sales' && (
+                    {auth.user.role === 'admin' && (
                         <div className="mt-4 border-t border-slate-100 pt-4">
                             <div className="mb-1 px-3.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">Switch portal</div>
                             {switchable
