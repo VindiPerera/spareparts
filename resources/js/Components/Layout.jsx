@@ -4,6 +4,7 @@ import {
     ReceiptText, Settings, ShieldCheck, ShoppingCart, TriangleAlert, UserCog, Users, Wrench, X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import PhoneAccess from './PhoneAccess';
 import useTableLabels from './useTableLabels';
 
 export const portalIcons = { sales: FileText, repair: Wrench, spares: ShoppingCart, admin: ShieldCheck };
@@ -150,7 +151,10 @@ export default function Layout({ title, actions, children }) {
                             {today}
                         </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">{actions}</div>
+                    <div className="flex flex-wrap gap-2">
+                        {actions}
+                        <PhoneAccess />
+                    </div>
                 </header>
 
                 <main ref={main} className="p-4 lg:p-8">

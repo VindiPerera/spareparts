@@ -10,6 +10,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\PhoneAccessController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalesHistoryController;
@@ -19,6 +20,7 @@ use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Home'));
 Route::post('/logout', [AuthController::class, 'logout']);
+Route::get('/phone-access', PhoneAccessController::class)->middleware('auth');
 
 // Separate login page for each portal and for the admin.
 foreach ([...array_keys(config('portals')), 'admin'] as $area) {
