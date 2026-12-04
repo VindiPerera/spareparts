@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\PayslipController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
@@ -87,6 +89,18 @@ Route::prefix('admin')->middleware('portal:admin')->group(function () {
     Route::post('/users', [UserController::class, 'store']);
     Route::put('/users/{user}', [UserController::class, 'update']);
     Route::delete('/users/{user}', [UserController::class, 'destroy']);
+
+    Route::get('/employees', [EmployeeController::class, 'index']);
+    Route::post('/employees', [EmployeeController::class, 'store']);
+    Route::put('/employees/{employee}', [EmployeeController::class, 'update']);
+    Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy']);
+
+    Route::get('/payslips', [PayslipController::class, 'index']);
+    Route::post('/payslips', [PayslipController::class, 'store']);
+    Route::get('/payslips/{payslip}', [PayslipController::class, 'show']);
+    Route::get('/payslips/{payslip}/pdf', [PayslipController::class, 'pdf']);
+    Route::put('/payslips/{payslip}', [PayslipController::class, 'update']);
+    Route::delete('/payslips/{payslip}', [PayslipController::class, 'destroy']);
 
     Route::get('/settings', [SettingController::class, 'edit']);
     Route::post('/settings', [SettingController::class, 'update']);

@@ -55,7 +55,11 @@ class AuthController extends Controller
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
-        return redirect("/$area");
+        // Go back to the page first asked for, but only if it belongs to the area just signed in to.
+        $intended = (string) $request->session()->pull('url.intended');
+        $path = (string) parse_url($intended, PHP_URL_PATH);
+
+        return redirect($path === "/$area" || str_starts_with($path, "/$area/") ? $intended : "/$area");
     }
 
     public function logout(Request $request)
