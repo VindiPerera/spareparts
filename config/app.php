@@ -55,6 +55,13 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | Address that phones on the same network open (shown as a QR code).
+    | Leave empty to detect this computer's network IP automatically.
+    */
+
+    'lan_url' => env('APP_LAN_URL'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------

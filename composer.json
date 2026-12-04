@@ -12,6 +12,7 @@
         "php": "^8.2",
         "ext-gd": "*",
         "ext-pdo_mysql": "*",
+        "bacon/bacon-qr-code": "^3.1",
         "barryvdh/laravel-dompdf": "^3.1",
         "inertiajs/inertia-laravel": "^3.8",
         "laravel/framework": "^12.0",

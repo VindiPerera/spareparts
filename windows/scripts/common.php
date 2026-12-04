@@ -5,6 +5,7 @@ define('WEB_PORT', 8800);
 define('DB_PORT', 3317);
 define('DB_SERVICE', 'SparePartsDB');
 define('WEB_SERVICE', 'SparePartsWeb');
+define('FIREWALL_RULE', 'Spare Parts System');
 
 function win(string $path): string
 {
