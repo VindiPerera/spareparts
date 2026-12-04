@@ -26,13 +26,18 @@ echo "== Application"
 npm ci --no-audit --no-fund
 npm run build
 for item in app artisan bootstrap composer.json composer.lock config database public resources routes storage; do
-  git ls-files -z -- "$item" | xargs -0 -r cp --parents -t "$PKG/app"
+  git ls-files -z --cached --others --exclude-standard -- "$item" | xargs -0 -r cp --parents -t "$PKG/app"
 done
 rm -rf "$PKG/app/public/build"
 cp -r public/build "$PKG/app/public/build"
 (cd "$PKG/app" && composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts \
   && php artisan package:discover)
 rm -f "$PKG"/app/bootstrap/cache/config.php
+
+# Current certificate list, so HTTPS sync also works on an old Windows.
+mkdir -p "$PKG/app/resources/certs"
+fetch cacert.pem "https://curl.se/ca/cacert.pem"
+cp "$CACHE/cacert.pem" "$PKG/app/resources/certs/cacert.pem"
 
 echo "== Runtime"
 TMP=$(mktemp -d)
@@ -61,4 +66,7 @@ c.resize((256,256)).save(sys.argv[2],sizes=[(16,16),(32,32),(48,48),(64,64),(256
 
 rm -f "$OUT/SpareParts-win7.zip"
 (cd "$OUT" && zip -qr SpareParts-win7.zip SpareParts)
-echo "Done: $OUT/SpareParts-win7.zip"
+# For a computer that is already installed: application and installer files (no data, settings or runtime).
+rm -f "$OUT/SpareParts-update.zip"
+(cd "$OUT" && zip -qr SpareParts-update.zip SpareParts/app SpareParts/scripts SpareParts/templates SpareParts/*.bat SpareParts/INSTALL.txt -x 'SpareParts/app/.env' 'SpareParts/app/public/uploads/*')
+echo "Done: $OUT/SpareParts-win7.zip and $OUT/SpareParts-update.zip"

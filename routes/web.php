@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\OnlineSyncController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PayslipController;
 use App\Http\Controllers\Admin\SettingController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\PhoneAccessController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalesHistoryController;
@@ -19,6 +21,7 @@ use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Home'));
 Route::post('/logout', [AuthController::class, 'logout']);
+Route::get('/phone-access', PhoneAccessController::class)->middleware('auth');
 
 // Separate login page for each portal and for the admin.
 foreach ([...array_keys(config('portals')), 'admin'] as $area) {
@@ -101,6 +104,11 @@ Route::prefix('admin')->middleware('portal:admin')->group(function () {
     Route::get('/payslips/{payslip}/pdf', [PayslipController::class, 'pdf']);
     Route::put('/payslips/{payslip}', [PayslipController::class, 'update']);
     Route::delete('/payslips/{payslip}', [PayslipController::class, 'destroy']);
+
+    Route::get('/sync', [OnlineSyncController::class, 'show']);
+    Route::post('/sync/settings', [OnlineSyncController::class, 'save']);
+    Route::post('/sync/test', [OnlineSyncController::class, 'test']);
+    Route::post('/sync/run', [OnlineSyncController::class, 'run']);
 
     Route::get('/settings', [SettingController::class, 'edit']);
     Route::post('/settings', [SettingController::class, 'update']);

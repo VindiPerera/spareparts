@@ -90,5 +90,11 @@ for ($i = 0; ! portOpen(WEB_PORT); $i++) {
     sleep(1);
 }
 
+// Let phones on the same network reach the web server. The database stays on this computer only.
+$rule = 'netsh advfirewall firewall';
+run($rule.' delete rule name="'.FIREWALL_RULE.'" >nul 2>&1', false);
+$added = run($rule.' add rule name="'.FIREWALL_RULE.'" dir=in action=allow protocol=TCP localport='.WEB_PORT.' remoteip=localsubnet profile=any >nul', false);
+$added === 0 || say('WARNING: Windows Firewall was not changed. Phones may not be able to connect.');
+
 say('');
 say('Installation finished.');

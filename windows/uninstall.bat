@@ -12,6 +12,7 @@ net stop SparePartsWeb
 net stop SparePartsDB
 sc delete SparePartsWeb
 sc delete SparePartsDB
+netsh advfirewall firewall delete rule name="Spare Parts System"
 del "%PUBLIC%\Desktop\Spare Parts System.lnk"
 del "%ProgramData%\Microsoft\Windows\Start Menu\Programs\Spare Parts System.lnk"
 pause

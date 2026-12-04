@@ -1,9 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    ArrowUpDown, Banknote, BarChart3, BellRing, Boxes, CalendarDays, CircleCheck, FileText, HandCoins, History, LayoutDashboard, LogOut, Menu, Package, PackagePlus,
+    ArrowUpDown, Banknote, BarChart3, BellRing, Boxes, CalendarDays, CircleCheck, CloudUpload, FileText, HandCoins, History, LayoutDashboard, LogOut, Menu, Package, PackagePlus,
     ReceiptText, Settings, ShieldCheck, ShoppingCart, TriangleAlert, UserCog, Users, Wrench, X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import PhoneAccess from './PhoneAccess';
 import useTableLabels from './useTableLabels';
 
 export const portalIcons = { sales: FileText, repair: Wrench, spares: ShoppingCart, admin: ShieldCheck };
@@ -15,6 +16,7 @@ function menuFor(portal) {
             ['Users', '/admin/users', UserCog],
             ['Employees', '/admin/employees', Users],
             ['Payroll', '/admin/payslips', Banknote],
+            ['Online Sync', '/admin/sync', CloudUpload],
             ['Settings', '/admin/settings', Settings],
         ];
     }
@@ -150,7 +152,10 @@ export default function Layout({ title, actions, children }) {
                             {today}
                         </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">{actions}</div>
+                    <div className="flex flex-wrap gap-2">
+                        {actions}
+                        <PhoneAccess />
+                    </div>
                 </header>
 
                 <main ref={main} className="p-4 lg:p-8">

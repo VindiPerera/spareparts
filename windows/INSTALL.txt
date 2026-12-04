@@ -39,8 +39,34 @@ TROUBLESHOOTING
     These must be downloaded on another computer if this one is offline.
   - System does not open: look in C:\SpareParts\logs and
     C:\SpareParts\app\storage\logs.
-  - Ports used (this computer only): 8800 web, 3317 database.
+  - Ports used: 8800 web (this computer and local network), 3317 database
+    (this computer only).
 
-UPDATING THE APPLICATION LATER
-  Run backup.bat, then stop.bat. Replace the "app" folder, keeping app\.env and
-  app\public\uploads. Run install.bat as administrator. Data is kept.
+UPDATING AN INSTALLED COMPUTER
+  1. Run backup.bat.
+  2. Extract SpareParts-update.zip to C:\ and choose to merge folders and
+     replace files. Data, settings and uploaded images are kept.
+  3. Right-click install.bat and choose "Run as administrator".
+
+USE ON A PHONE (no internet needed)
+  1. Connect this computer and the phone to the same Wi-Fi router.
+  2. Sign in, click "Open on phone" at the top right, and scan the QR code.
+  3. Sign in on the phone.
+  - Change all starter passwords first: anyone on the same network can reach
+    the sign-in page.
+  - The connection is not encrypted. Use a Wi-Fi with a strong password that
+    customers do not use.
+  - If the computer's address changes, scan the new code. To keep it fixed,
+    reserve the address in the router.
+  - To use a particular address, set APP_LAN_URL in C:\SpareParts\app\.env
+    (example http://192.168.1.20:8800) and run install.bat again.
+
+ONLINE SYNC (needs internet)
+  - The online system must be updated first and given a sync key (SYNC.md).
+  - Sign in as admin, open "Online Sync", enter the website address and the
+    sync key, Save, Test connection, then Sync now.
+  - No database user or password is needed on this computer.
+  - One way only: this computer to online. Online data is REPLACED.
+  - Change all starter passwords first. Online users and passwords become the
+    same as on this computer.
+  - Uploaded logo and header images are not copied.
