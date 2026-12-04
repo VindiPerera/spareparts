@@ -1,0 +1,46 @@
+SPARE PARTS SYSTEM - OFFLINE INSTALL ON WINDOWS 7 (64-bit)
+
+BEFORE YOU START
+  - Windows 7 Service Pack 1, 64-bit.
+  - Keep this computer off the internet where possible. Windows 7 and the
+    software used on it no longer get all security fixes.
+  - Check that the Windows date, time and time zone are correct.
+
+INSTALL
+  1. Copy the whole SpareParts folder to  C:\SpareParts
+  2. If no Chrome or Firefox is installed, run the Firefox setup file in
+     C:\SpareParts\prerequisites. Turn off automatic updates in its settings.
+  3. Right-click  C:\SpareParts\install.bat  and choose "Run as administrator".
+  4. Double-click "Spare Parts System" on the desktop.
+  5. Sign in as admin@workshop.local, password password123.
+     Go to Admin > Users and change ALL four starter passwords.
+  6. Delete the sample items and enter your own. Set logo and details in Settings.
+
+EVERY DAY
+  Double-click the desktop icon. The database and web server start with Windows;
+  if either has stopped, the icon starts it and then opens the system.
+
+BACKUPS
+  - One backup is made automatically the first time the icon is used each day,
+    in C:\SpareParts\backups. The newest 30 are kept.
+  - backup.bat makes one now.
+  - COPY THE BACKUPS TO A USB DRIVE REGULARLY. A backup on the same disk does
+    not protect against disk failure.
+  - restore.bat (as administrator) replaces current data with a backup.
+
+OTHER FILES
+  stop.bat       stops the system (run as administrator if refused)
+  uninstall.bat  removes services and icons, keeps data
+
+TROUBLESHOOTING
+  - "PHP cannot start": the Visual C++ runtime did not install. Install all
+    Windows 7 SP1 updates, in particular KB4490628, KB4474419 (SHA-2 support)
+    and KB2999226 (Universal C Runtime), restart, and run install.bat again.
+    These must be downloaded on another computer if this one is offline.
+  - System does not open: look in C:\SpareParts\logs and
+    C:\SpareParts\app\storage\logs.
+  - Ports used (this computer only): 8800 web, 3317 database.
+
+UPDATING THE APPLICATION LATER
+  Run backup.bat, then stop.bat. Replace the "app" folder, keeping app\.env and
+  app\public\uploads. Run install.bat as administrator. Data is kept.
