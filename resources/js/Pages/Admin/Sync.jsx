@@ -35,7 +35,7 @@ export default function Sync({ details }) {
     };
 
     const syncNow = () => {
-        if (window.confirm('Replace all data on the online system with the data on this computer?')) {
+        if (window.confirm('Bring online quotation changes here, then make the online system match this computer?')) {
             send('run', { allow_fewer: allowFewer });
         }
     };
@@ -51,13 +51,14 @@ export default function Sync({ details }) {
                 )}
 
                 <div className="card">
-                    <h2 className="card-title"><CloudUpload /> Send data to the online system</h2>
+                    <h2 className="card-title"><CloudUpload /> Sync with the online system</h2>
                     <p className="mb-3">
-                        One way only: <strong>this computer to online</strong>. Data entered on the online system is replaced.
+                        Two ways: quotations and customers made online (for example on the mobile app) are
+                        <strong> brought to this computer first</strong>, then everything on this computer is sent online.
                         An internet connection is needed.
                     </p>
                     <p className="mb-4 font-semibold">
-                        {last ? `Last sync: ${last.at} by ${last.by} (${last.bills} bills and quotations, ${last.rows} records).` : 'Not synced yet.'}
+                        {last ? `Last sync: ${last.at} by ${last.by} (${last.bills} bills and quotations, ${last.rows} records${last.received ? `, ${last.received} received from online` : ''}).` : 'Not synced yet.'}
                     </p>
                     <button type="button" className="btn btn-primary" onClick={syncNow} disabled={!ready || busy !== null}>
                         <RefreshCw className={busy === 'run' ? 'animate-spin' : ''} />

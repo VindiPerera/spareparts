@@ -15,12 +15,15 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /**
- * One-way copy of this computer's data to the online system, sent to the website over HTTPS.
- * The online data is replaced; nothing is ever copied back. No database login is needed here:
+ * Two-way sync with the online system, over HTTPS. First what was changed online (quotations made
+ * on phones, with their customers) is merged into this computer; then this computer's data
+ * replaces the online data, so both sides end up the same. No database login is needed here:
  * only the sync key set on the server.
  */
 class OnlineSync
 {
+    public function __construct(private SyncMerger $merger) {}
+
     public const DEFAULT_URL = 'https://evdiscover.jaan.lk';
 
     /** Business tables. Sessions, cache, jobs and migrations belong to each installation. */
@@ -83,6 +86,30 @@ class OnlineSync
     }
 
     /**
+     * Pulls online changes into this computer, then pushes. If the pull fails nothing is pushed,
+     * so quotations made online are never wiped.
+     *
+     * @return array{pushed: array<string, int>, pulled: array{customers: int, documents: int, deleted: int}}
+     */
+    public function sync(bool $allowFewerBills = false): array
+    {
+        $this->check();
+        $pulled = $this->pull();
+
+        return ['pushed' => $this->push($allowFewerBills), 'pulled' => $pulled];
+    }
+
+    /**
+     * Merges what was changed online into this computer.
+     *
+     * @return array{customers: int, documents: int, deleted: int}
+     */
+    public function pull(): array
+    {
+        return $this->merger->merge($this->read($this->send(fn (PendingRequest $http) => $http->get('sync/changes'))));
+    }
+
+    /**
      * Replaces the online data with this computer's data. All or nothing: on any error the
      * online data is left as it was.
      *
@@ -120,13 +147,15 @@ class OnlineSync
         return $counts;
     }
 
-    public function remember(array $counts, string $by): void
+    /** @param  array{pushed: array<string, int>, pulled: array<string, int>}  $result */
+    public function remember(array $result, string $by): void
     {
         $this->write([...$this->stored(), 'last_sync' => [
             'at' => now()->format('Y-m-d H:i'),
             'by' => $by,
-            'bills' => $counts['documents'],
-            'rows' => array_sum($counts),
+            'bills' => $result['pushed']['documents'],
+            'rows' => array_sum($result['pushed']),
+            'received' => $result['pulled']['documents'] + $result['pulled']['customers'],
         ]]);
     }
 

@@ -52,13 +52,13 @@ class OnlineSyncController extends Controller
         }
 
         try {
-            $copied = $this->attempt(fn () => $this->sync->push($request->boolean('allow_fewer')));
-            $this->sync->remember($copied, $request->user()->name);
+            $result = $this->attempt(fn () => $this->sync->sync($request->boolean('allow_fewer')));
+            $this->sync->remember($result, $request->user()->name);
         } finally {
             $lock->release();
         }
 
-        return back()->with('success', 'Sync finished. The online system now matches this computer.');
+        return back()->with('success', 'Sync finished. Online changes were brought here, and the online system now matches this computer.');
     }
 
     private function attempt(callable $work): mixed

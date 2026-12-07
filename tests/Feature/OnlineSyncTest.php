@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Customer;
+use App\Models\Document;
 use App\Models\User;
 use App\Services\OnlineSync;
 use Database\Seeders\DatabaseSeeder;
@@ -96,6 +98,52 @@ class OnlineSyncTest extends TestCase
         }
 
         Http::assertSentCount(1);
+    }
+
+    public function test_online_quotations_are_pulled_before_this_computer_is_sent(): void
+    {
+        $this->changePasswords();
+        $customer = Customer::create(['name' => 'Kamal']);
+        $tables = collect(OnlineSync::TABLES)->mapWithKeys(fn ($table) => [$table => Schema::getColumnListing($table)]);
+
+        Http::fake([
+            'https://shop.example/api/sync' => Http::response(['tables' => $tables, 'bills' => 0]),
+            'https://shop.example/api/sync/changes' => Http::response(['customers' => [], 'documents' => [[
+                'uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'number' => 'QT-00001', 'portal' => 'sales',
+                'type' => 'quotation', 'status' => 'draft', 'date' => '2026-12-07', 'due_date' => null,
+                'vehicle_no' => null, 'vehicle_model' => null, 'mileage' => null, 'technician' => null,
+                'notes' => null, 'subtotal' => 100, 'discount' => 0, 'discount_percent' => 0,
+                'discount_percent_amount' => 0, 'tax_rate' => 0, 'tax' => 0, 'total' => 100, 'paid' => 0,
+                'customer_uuid' => $customer->uuid, 'converted_from_uuid' => null, 'user_email' => null,
+                'items' => [['product_id' => null, 'kind' => 'product', 'description' => 'Filter', 'quantity' => 1, 'unit_price' => 100, 'total' => 100]],
+                'payments' => [],
+            ]], 'deletions' => []]),
+            '*' => Http::response(['ok' => true]),
+        ]);
+
+        $result = app(OnlineSync::class)->sync();
+
+        $this->assertSame(1, $result['pulled']['documents']);
+        $this->assertSame(1, $result['pushed']['documents']);
+        $this->assertNotNull(Document::firstWhere('uuid', 'aaaaaaaa-0000-4000-8000-000000000001'));
+    }
+
+    public function test_nothing_is_sent_when_the_pull_fails(): void
+    {
+        $this->changePasswords();
+        $tables = collect(OnlineSync::TABLES)->mapWithKeys(fn ($table) => [$table => Schema::getColumnListing($table)]);
+
+        Http::fake([
+            'https://shop.example/api/sync' => Http::response(['tables' => $tables, 'bills' => 0]),
+            'https://shop.example/api/sync/changes' => Http::response(['message' => 'Server error'], 500),
+        ]);
+
+        try {
+            app(OnlineSync::class)->sync();
+            $this->fail('The sync should have stopped.');
+        } catch (RuntimeException) {
+            Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/apply'));
+        }
     }
 
     public function test_the_key_is_stored_encrypted_and_never_shown(): void
