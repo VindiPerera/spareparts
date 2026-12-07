@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SyncsBothWays;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /** A quotation, invoice, repair invoice or spare parts bill. */
 class Document extends Model
 {
+    use SyncsBothWays;
+
     protected $fillable = [
         'number', 'portal', 'type', 'status', 'customer_id', 'user_id', 'converted_from_id',
         'date', 'due_date', 'vehicle_no', 'vehicle_model', 'mileage', 'technician', 'notes',

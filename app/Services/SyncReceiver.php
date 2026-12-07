@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
+use App\Models\Document;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +32,48 @@ class SyncReceiver
         return [
             'tables' => collect(self::TABLES)->mapWithKeys(fn ($table) => [$table => Schema::getColumnListing($table)]),
             'bills' => DB::table('documents')->count(),
+        ];
+    }
+
+    /**
+     * What was changed online since the shop computer last synced: sales quotations and invoices
+     * (with their lines and payments), the customers they use, and deletions. Rows refer to each
+     * other by uuid, because row numbers differ between the two computers.
+     *
+     * @return array{customers: list<array>, documents: list<array>, deletions: list<array>}
+     */
+    public function changes(): array
+    {
+        $documents = Document::query()
+            ->where('portal', 'sales')
+            ->where('changed_online', true)
+            ->with(['items', 'payments', 'customer:id,uuid', 'source:id,uuid', 'user:id,email'])
+            ->orderBy('id')
+            ->limit(1000)
+            ->get();
+
+        $customers = Customer::query()
+            ->where('changed_online', true)
+            ->orWhereIn('id', $documents->pluck('customer_id')->filter())
+            ->orderBy('id')
+            ->get();
+
+        return [
+            'customers' => $customers->map(fn (Customer $customer) => $customer->makeHidden(['id', 'changed_online'])->toArray())->all(),
+            'documents' => $documents->map(fn (Document $document) => [
+                ...$document->makeHidden([
+                    'id', 'customer_id', 'user_id', 'converted_from_id', 'changed_online', 'balance',
+                    'customer', 'source', 'user', 'items', 'payments',
+                ])->toArray(),
+                'customer_uuid' => $document->customer?->uuid,
+                'converted_from_uuid' => $document->source?->uuid,
+                'user_email' => $document->user?->email,
+                'items' => $document->items->map->only([
+                    'product_id', 'kind', 'description', 'technician', 'quantity', 'unit_price', 'total',
+                ])->all(),
+                'payments' => $document->payments->map->only(['amount', 'method', 'paid_on', 'reference'])->all(),
+            ])->all(),
+            'deletions' => DB::table('sync_deletions')->get(['table', 'uuid'])->map(fn ($row) => (array) $row)->all(),
         ];
     }
 
@@ -75,6 +119,11 @@ class SyncReceiver
                             DB::table($part['table'])->insert($rows);
                         }
                     }
+
+                    // The shop computer has already pulled everything changed online.
+                    DB::table('customers')->update(['changed_online' => false]);
+                    DB::table('documents')->update(['changed_online' => false]);
+                    DB::table('sync_deletions')->delete();
 
                     // User numbers may now belong to other people, so everyone signs in again.
                     if (Schema::hasTable('sessions')) {

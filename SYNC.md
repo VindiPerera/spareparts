@@ -1,8 +1,12 @@
 # Shop computer sync (online server setup)
 
-The offline shop computer sends its data to this website. **It replaces the online data**
-(users, customers, items, bills, payments, stock, employees, payslips and settings; uploaded
-logo and header images are kept). Nothing is ever copied back to the shop.
+Sync is **two-way**. Each time the shop computer syncs it first pulls what was changed online
+(sales quotations made on the mobile app or website, their lines and payments, the customers they
+use, and deletions) and merges it into the shop data by `uuid`; the most recently edited copy wins
+and a clashing quotation number is renumbered. Then it sends its data to this website, **replacing
+the online data** (users, customers, items, bills, payments, stock, employees, payslips and
+settings; uploaded logo and header images are kept). Because the merge happens first, nothing made
+online is lost. Run `php artisan migrate --force` on **both** sides before the first two-way sync.
 
 ## Switch it on
 

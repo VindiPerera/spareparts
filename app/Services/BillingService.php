@@ -333,7 +333,7 @@ class BillingService
     }
 
     /** Next bill number for a prefix, e.g. INV-00001. Safe with several users at once. */
-    private function nextNumber(string $prefix): string
+    public function nextNumber(string $prefix): string
     {
         DB::table('sequences')->insertOrIgnore(['prefix' => $prefix, 'last_number' => 0]);
 

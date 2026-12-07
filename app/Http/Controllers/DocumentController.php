@@ -158,15 +158,21 @@ class DocumentController extends Controller
     /** Opens the PDF in the browser, or downloads it with ?download=1. */
     public function pdf(Request $request, Document $document)
     {
-        [$portal, $type] = $this->context($request, $document);
+        $this->context($request, $document);
+
+        return $this->renderPdf($document, $request->query('format') === 'receipt', $request->boolean('download'));
+    }
+
+    /** Shared by the website and the mobile app's signed PDF link. */
+    public function renderPdf(Document $document, bool $receipt, bool $download)
+    {
         $document->load(['items', 'payments', 'customer', 'user:id,name']);
         $settings = Setting::allValues();
-        $receipt = $request->query('format') === 'receipt';
 
         $pdf = Pdf::loadView($receipt ? 'pdf.receipt' : 'pdf.document', [
             'document' => $document,
             'settings' => $settings,
-            'label' => config("portals.$portal.labels.$type"),
+            'label' => config("portals.{$document->portal}.labels.{$document->type}"),
             'logo' => $this->imageData(Setting::logoFile($settings)),
             'headerImage' => $settings['header_image'] ? $this->imageData('uploads/'.$settings['header_image']) : null,
         ]);
@@ -183,7 +189,7 @@ class DocumentController extends Controller
 
         $filename = $document->number.'.pdf';
 
-        return $request->boolean('download') ? $pdf->download($filename) : $pdf->stream($filename);
+        return $download ? $pdf->download($filename) : $pdf->stream($filename);
     }
 
     private function form(string $portal, string $type, ?Document $document = null)

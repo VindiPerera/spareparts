@@ -19,6 +19,12 @@ class SyncController extends Controller
         return response()->json($this->receiver->status());
     }
 
+    /** Quotations, customers and deletions changed online, for the shop computer to merge. */
+    public function changes(): JsonResponse
+    {
+        return response()->json($this->receiver->changes());
+    }
+
     public function part(Request $request, string $upload, int $number): JsonResponse
     {
         $body = $request->getContent();
