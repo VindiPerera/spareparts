@@ -51,6 +51,10 @@ foreach ([DB_SERVICE, WEB_SERVICE] as $service) {
     run("sc sdset $service $permissions >nul");
 }
 
+// Two-way sync with the website every 5 minutes. Does nothing without internet or a saved key.
+$syncCommand = '"'.win(ROOT.'/runtime/php/php.exe').'" -c "'.win(ROOT.'/conf/php.ini').'" "'.win(ROOT.'/app/artisan').'" sync:online';
+run('schtasks /create /tn SparePartsSync /sc minute /mo 5 /ru SYSTEM /f /tr "'.str_replace('"', '\\"', $syncCommand).'" >nul', false);
+
 say('[4/7] Starting the database');
 run('net start '.DB_SERVICE, false);
 for ($i = 0; ! portOpen(DB_PORT); $i++) {

@@ -66,7 +66,14 @@ ONLINE SYNC (needs internet)
   - Sign in as admin, open "Online Sync", enter the website address and the
     sync key, Save, Test connection, then Sync now.
   - No database user or password is needed on this computer.
-  - One way only: this computer to online. Online data is REPLACED.
+  - Two ways. Quotations, invoices and customers made online (for example on
+    the mobile app) are brought to this computer first, then this computer's
+    data is sent online and REPLACES the online data.
+  - Automatic: a Windows task ("SparePartsSync", created by install.bat) syncs
+    every 5 minutes whenever the internet is available. It can be switched off
+    on the Online Sync page. "Sync now" on that page does it at any time.
+  - If the internet is down, nothing happens and it tries again later. Any
+    problem is shown on the Online Sync page.
   - Change all starter passwords first. Online users and passwords become the
     same as on this computer.
   - Uploaded logo and header images are not copied.

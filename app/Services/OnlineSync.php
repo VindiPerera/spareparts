@@ -47,7 +47,23 @@ class OnlineSync
             'url' => $stored['url'] ?? self::DEFAULT_URL,
             'has_key' => ! empty($stored['key']),
             'last_sync' => $stored['last_sync'] ?? null,
+            'auto' => $stored['auto'] ?? true,
+            'last_error' => $stored['last_error'] ?? null,
         ];
+    }
+
+    /** True when a website address and key are saved and automatic sync has not been switched off. */
+    public function isAutomatic(): bool
+    {
+        $stored = $this->stored();
+
+        return ! empty($stored['url']) && ! empty($stored['key']) && ($stored['auto'] ?? true);
+    }
+
+    /** Shown on the Sync page, so a problem with the automatic sync is never silent. */
+    public function recordFailure(string $message): void
+    {
+        $this->write([...$this->stored(), 'last_error' => ['at' => now()->format('Y-m-d H:i'), 'message' => $message]]);
     }
 
     /** An empty key keeps the saved one. */
@@ -60,6 +76,7 @@ class OnlineSync
             'url' => rtrim($data['url'], '/'),
             'key' => $key === '' ? ($stored['key'] ?? '') : Crypt::encryptString($key),
             'last_sync' => $stored['last_sync'] ?? null,
+            'auto' => (bool) ($data['auto'] ?? $stored['auto'] ?? true),
         ]);
     }
 
@@ -150,7 +167,7 @@ class OnlineSync
     /** @param  array{pushed: array<string, int>, pulled: array<string, int>}  $result */
     public function remember(array $result, string $by): void
     {
-        $this->write([...$this->stored(), 'last_sync' => [
+        $this->write([...$this->stored(), 'last_error' => null, 'last_sync' => [
             'at' => now()->format('Y-m-d H:i'),
             'by' => $by,
             'bills' => $result['pushed']['documents'],

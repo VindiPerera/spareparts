@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\OnlineSync;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -144,6 +145,38 @@ class OnlineSyncTest extends TestCase
         } catch (RuntimeException) {
             Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/apply'));
         }
+    }
+
+    public function test_automatic_sync_runs_when_online_and_records_success(): void
+    {
+        $this->changePasswords();
+        $this->website();
+
+        $this->artisan('sync:online')->assertSuccessful();
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/apply'));
+        $this->assertSame('automatic sync', app(OnlineSync::class)->details()['last_sync']['by']);
+    }
+
+    public function test_automatic_sync_without_internet_just_records_it_and_changes_nothing(): void
+    {
+        $this->changePasswords();
+        Http::fake(fn () => throw new ConnectionException('offline'));
+
+        $this->artisan('sync:online')->assertSuccessful();
+
+        $this->assertStringContainsString('No internet', app(OnlineSync::class)->details()['last_error']['message']);
+    }
+
+    public function test_automatic_sync_does_nothing_when_switched_off(): void
+    {
+        $this->changePasswords();
+        $this->website();
+        app(OnlineSync::class)->save(['url' => 'https://shop.example', 'key' => '', 'auto' => false]);
+
+        $this->artisan('sync:online')->assertSuccessful();
+
+        Http::assertNothingSent();
     }
 
     public function test_the_key_is_stored_encrypted_and_never_shown(): void

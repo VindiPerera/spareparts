@@ -25,6 +25,7 @@ class OnlineSyncController extends Controller
             // The key must not travel unencrypted. Plain http is only for testing on a developer computer.
             'url' => ['required', 'string', 'max:255', app()->isProduction() ? 'url:https' : 'url:http,https'],
             'key' => ['nullable', 'string', 'min:32', 'max:200'],
+            'auto' => ['boolean'],
         ]));
 
         return back()->with('success', 'Sync details saved.');

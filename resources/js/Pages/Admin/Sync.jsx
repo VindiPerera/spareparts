@@ -11,6 +11,7 @@ export default function Sync({ details }) {
     const form = useForm({
         url: details.url,
         key: '',
+        auto: details.auto,
     });
     const ready = details.has_key && !form.isDirty;
     const last = details.last_sync;
@@ -53,7 +54,7 @@ export default function Sync({ details }) {
                 <div className="card">
                     <h2 className="card-title"><CloudUpload /> Sync with the online system</h2>
                     <p className="mb-3">
-                        Two ways: quotations and customers made online (for example on the mobile app) are
+                        Two ways, automatically whenever the internet is available, or any time with the button below: quotations and customers made online (for example on the mobile app) are
                         <strong> brought to this computer first</strong>, then everything on this computer is sent online.
                         An internet connection is needed.
                     </p>
@@ -64,6 +65,11 @@ export default function Sync({ details }) {
                         <RefreshCw className={busy === 'run' ? 'animate-spin' : ''} />
                         {busy === 'run' ? 'Syncing, please wait...' : 'Sync now'}
                     </button>
+                    {details.last_error && (
+                        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 font-semibold text-amber-800">
+                            Automatic sync ({details.last_error.at}): {details.last_error.message}
+                        </p>
+                    )}
                     {!ready && <p className="mt-2 text-xs text-slate-500">Save the website address and sync key below first.</p>}
                     <label className="mt-3 flex items-center gap-2">
                         <input type="checkbox" checked={allowFewer} onChange={(e) => setAllowFewer(e.target.checked)} />
@@ -84,6 +90,10 @@ export default function Sync({ details }) {
                             required={!details.has_key}
                         />
                     </div>
+                    <label className="mt-3 flex items-center gap-2">
+                        <input type="checkbox" checked={form.data.auto} onChange={(e) => form.setData('auto', e.target.checked)} />
+                        Sync automatically every 5 minutes when the internet is available
+                    </label>
                     <div className="mt-4 flex flex-wrap gap-2">
                         <button className="btn btn-primary" disabled={form.processing}><Save />Save details</button>
                         <button type="button" className="btn" onClick={() => send('test')} disabled={!ready || busy !== null}>
