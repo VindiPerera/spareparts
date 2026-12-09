@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class WorkshopTest extends TestCase
@@ -116,6 +117,19 @@ class WorkshopTest extends TestCase
         $pdf = $this->get("/sales/invoices/{$invoice->id}/pdf?download=1")->assertOk();
         $this->assertStringStartsWith('%PDF', $pdf->getContent());
         $this->get("/sales/quotations/{$quotation->id}/pdf")->assertOk();
+    }
+
+    public function test_new_quotation_skips_numbers_already_used_when_the_counter_is_behind(): void
+    {
+        $this->actingAs($this->user('sales'));
+
+        $this->post('/sales/quotations', $this->payload('product'))->assertSessionHasNoErrors();
+        $this->post('/sales/quotations', $this->payload('product'))->assertSessionHasNoErrors();
+        DB::table('sequences')->where('prefix', 'QT')->update(['last_number' => 1]);
+
+        $this->post('/sales/quotations', $this->payload('product'))->assertSessionHasNoErrors();
+
+        $this->assertSame(['QT-00001', 'QT-00002', 'QT-00003'], Document::orderBy('id')->pluck('number')->all());
     }
 
     public function test_percentage_discount_is_added_to_the_fixed_discount(): void
