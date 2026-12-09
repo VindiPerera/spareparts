@@ -21,6 +21,7 @@ use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Home'));
 Route::post('/logout', [AuthController::class, 'logout']);
+Route::post('/sync-now', [OnlineSyncController::class, 'runNow'])->middleware('auth');
 Route::get('/phone-access', PhoneAccessController::class)->middleware('auth');
 
 // Separate login page for each portal and for the admin.
