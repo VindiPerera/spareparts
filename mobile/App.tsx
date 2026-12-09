@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, SafeAreaView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError, loadSession, saveSession, setUnauthorizedHandler } from './src/api';
 import CustomersScreen from './src/screens/CustomersScreen';
 import DetailScreen from './src/screens/DetailScreen';
@@ -23,15 +24,23 @@ type Route =
   | { name: 'items' }
   | { name: 'reports' };
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'home', label: 'Home' },
-  { key: 'quotation', label: 'Quotations' },
-  { key: 'invoice', label: 'Invoices' },
-  { key: 'customers', label: 'Customers' },
-  { key: 'more', label: 'More' },
+const TABS: { key: Tab; label: string; icon: string }[] = [
+  { key: 'home', label: 'Home', icon: '🏠' },
+  { key: 'quotation', label: 'Quotes', icon: '📝' },
+  { key: 'invoice', label: 'Invoices', icon: '🧾' },
+  { key: 'customers', label: 'Customers', icon: '👥' },
+  { key: 'more', label: 'More', icon: '☰' },
 ];
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppContent />
+    </SafeAreaProvider>
+  );
+}
+
+function AppContent() {
   const [ready, setReady] = useState(false);
   const [server, setServer] = useState('');
   const [user, setUser] = useState<User | null>(null);
@@ -105,7 +114,7 @@ export default function App() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
+    <SafeAreaView edges={user && route.name === 'tabs' ? ['top'] : ['top', 'bottom']} style={{ flex: 1, backgroundColor: '#fff' }}>
       <StatusBar style="dark" />
       {!user ? (
         <LoginScreen initialServer={server} onSignedIn={setUser} />
@@ -140,16 +149,31 @@ export default function App() {
             {tab === 'customers' && <CustomersScreen />}
             {tab === 'more' && <MoreScreen user={user} onItems={() => setRoute({ name: 'items' })} onReports={() => setRoute({ name: 'reports' })} onSignOut={signOut} />}
           </View>
-          <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: '#fff' }}>
-            {TABS.map((t) => (
-              <Pressable key={t.key} onPress={() => setTab(t.key)} style={{ flex: 1, paddingVertical: 14, alignItems: 'center' }}>
-                <Text style={{ fontSize: 12, fontWeight: tab === t.key ? '800' : '500', color: tab === t.key ? colors.primary : colors.muted }}>{t.label}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <TabBar tab={tab} onChange={setTab} />
         </View>
       )}
     </SafeAreaView>
+  );
+}
+
+function TabBar({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: '#fff', paddingBottom: insets.bottom, elevation: 8 }}>
+      {TABS.map((t) => {
+        const active = tab === t.key;
+
+        return (
+          <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => onChange(t.key)} style={{ flex: 1, paddingTop: 8, paddingBottom: 8, alignItems: 'center', minHeight: 56 }}>
+            <View style={{ backgroundColor: active ? '#dbeafe' : 'transparent', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 2 }}>
+              <Text style={{ fontSize: 20, opacity: active ? 1 : 0.6 }}>{t.icon}</Text>
+            </View>
+            <Text style={{ fontSize: 11, marginTop: 2, fontWeight: active ? '800' : '500', color: active ? colors.primary : colors.muted }}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -185,10 +209,10 @@ function SyncBar() {
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 6, backgroundColor: s.online ? (waiting > 0 ? '#fef3c7' : '#dcfce7') : '#fee2e2' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: s.online ? (waiting > 0 ? '#fef3c7' : '#dcfce7') : '#fee2e2' }}>
         <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>{label}</Text>
-        <Pressable onPress={() => void sync()} disabled={s.syncing} hitSlop={8}>
-          <Text style={{ color: colors.primary, fontWeight: '800', opacity: s.syncing ? 0.4 : 1 }}>Sync now</Text>
+        <Pressable onPress={() => void sync()} disabled={s.syncing} hitSlop={8} style={{ backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: colors.border }}>
+          <Text style={{ color: colors.primary, fontWeight: '800', opacity: s.syncing ? 0.4 : 1 }}>⟳ Sync</Text>
         </Pressable>
       </View>
       {s.failed.map((f) => (
