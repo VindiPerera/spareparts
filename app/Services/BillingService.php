@@ -340,6 +340,13 @@ class BillingService
         $row = DB::table('sequences')->where('prefix', $prefix)->lockForUpdate()->first();
         $next = $row->last_number + 1;
 
+        // A sync or restore can leave the counter behind the numbers already used; never hand one out twice.
+        $table = $prefix === 'GRN' ? 'stock_receipts' : 'documents';
+
+        while (DB::table($table)->where('number', sprintf('%s-%05d', $prefix, $next))->exists()) {
+            $next++;
+        }
+
         DB::table('sequences')->where('prefix', $prefix)->update(['last_number' => $next]);
 
         return sprintf('%s-%05d', $prefix, $next);

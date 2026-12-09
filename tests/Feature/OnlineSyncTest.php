@@ -72,6 +72,21 @@ class OnlineSyncTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_sidebar_sync_button_works_for_a_non_admin_user_and_needs_sign_in(): void
+    {
+        $this->post('/sync-now')->assertRedirect();
+        Http::assertNothingSent();
+
+        $this->changePasswords();
+        $this->website();
+
+        $this->actingAs(User::where('email', 'sales@workshop.local')->firstOrFail())
+            ->post('/sync-now')
+            ->assertSessionHas('success');
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/apply'));
+    }
+
     public function test_data_is_uploaded_with_the_key_and_then_applied(): void
     {
         $this->changePasswords();

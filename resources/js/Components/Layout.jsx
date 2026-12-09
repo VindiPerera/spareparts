@@ -1,7 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowUpDown, Banknote, BarChart3, BellRing, Boxes, CalendarDays, CircleCheck, CloudUpload, FileText, HandCoins, History, LayoutDashboard, LogOut, Menu, Package, PackagePlus,
-    ReceiptText, Settings, ShieldCheck, ShoppingCart, TriangleAlert, UserCog, Users, Wrench, X,
+    ReceiptText, RefreshCw, Settings, ShieldCheck, ShoppingCart, TriangleAlert, UserCog, Users, Wrench, X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import PhoneAccess from './PhoneAccess';
@@ -57,12 +57,15 @@ function menuFor(portal) {
 export default function Layout({ title, actions, children }) {
     const { auth, portal, portals, business, flash, errors, lowStockCount } = usePage().props;
     const [open, setOpen] = useState(false);
+    const [syncing, setSyncing] = useState(false);
     const main = useRef(null);
     useTableLabels(main);
     const url = usePage().url.split('?')[0];
     const area = portal?.key ?? 'admin';
     const isActive = (href) => (href === `/${area}` ? url === href : url.startsWith(href));
-    const pageError = errors.delete || errors.document;
+    const onSyncPage = usePage().url.startsWith('/admin/sync');
+    const pageError = errors.delete || errors.document || (!onSyncPage && errors.sync);
+    const syncNow = () => router.post('/sync-now', {}, { preserveScroll: true, onStart: () => setSyncing(true), onFinish: () => setSyncing(false) });
     const AreaIcon = portalIcons[area];
     const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const switchable = [...Object.entries(portals).map(([key, p]) => [key, p.name]), ['admin', 'Administration']];
@@ -125,6 +128,18 @@ export default function Layout({ title, actions, children }) {
                         </div>
                     )}
                 </nav>
+
+                <div className="px-3">
+                    <button
+                        type="button"
+                        onClick={syncNow}
+                        disabled={syncing}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-3.5 py-2.5 font-bold text-white shadow-md shadow-brand-600/25 transition hover:bg-brand-700 disabled:opacity-60"
+                    >
+                        <RefreshCw className={`size-[18px] ${syncing ? 'animate-spin' : ''}`} />
+                        {syncing ? 'Syncing…' : 'Sync now'}
+                    </button>
+                </div>
 
                 <div className="m-3 flex items-center gap-3 rounded-2xl bg-slate-50 p-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-800 font-bold text-white">
