@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { computeTotals, saveDocument, today, useStore } from '../store';
 import { colors, money } from '../theme';
 import type { CatalogItem, Customer, DocKind, Line, Quotation } from '../types';
@@ -135,7 +136,7 @@ export default function FormScreen({ kind, quotation, onDone, onCancel }: {
       </ScrollView>
 
       <Modal visible={picker !== null} animationType="slide" onRequestClose={() => setPicker(null)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+        <SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
           {picker === 'customer' && (
             <Picker<Customer> title="Select customer" items={customers} label={(c) => `${c.name}${c.phone ? `  ·  ${c.phone}` : ''}`} search={(c) => `${c.name} ${c.phone ?? ''} ${c.vehicle_no ?? ''}`}
               onPick={(c) => { setCustomerId(c.id); if (!vehicleNo && c.vehicle_no) setVehicleNo(c.vehicle_no); setPicker(null); }} onClose={() => setPicker(null)}
@@ -156,7 +157,7 @@ export default function FormScreen({ kind, quotation, onDone, onCancel }: {
             <Picker<CatalogItem> title="Add item" items={catalog} label={(i) => `${i.name}  ·  ${money(i.unit_price)}`} search={(i) => `${i.name} ${i.sku ?? ''}`}
               onPick={addCatalogItem} onClose={() => setPicker(null)} extra={<Button title="Custom line" kind="plain" onPress={addCustomLine} />} />
           )}
-        </SafeAreaView>
+        </SafeAreaView></SafeAreaProvider>
       </Modal>
     </View>
   );
