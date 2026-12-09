@@ -57,7 +57,7 @@ export function StatusBadge({ status }: { status: QuotationStatus }) {
 export function Header({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
   return (
     <View style={styles.header}>
-      {onBack ? <Pressable onPress={onBack} hitSlop={12}><Text style={styles.back}>‹ Back</Text></Pressable> : <View style={{ width: 56 }} />}
+      {onBack ? <Pressable onPress={onBack} hitSlop={16} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={styles.back}>‹ Back</Text></Pressable> : <View style={{ width: 56 }} />}
       <Text style={styles.title} numberOfLines={1}>{title}</Text>
       <View style={{ minWidth: 56, alignItems: 'flex-end' }}>{right}</View>
     </View>
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 12, marginTop: 3 },
   card: { backgroundColor: colors.card, borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
   banner: { backgroundColor: '#fee2e2', color: '#991b1b', padding: 12, borderRadius: 10, marginBottom: 12, fontWeight: '600' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: colors.border },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700', color: colors.text },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 56, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: colors.border },
+  title: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '800', color: colors.text },
   back: { color: colors.primary, fontSize: 16, fontWeight: '600', width: 56 },
 });
