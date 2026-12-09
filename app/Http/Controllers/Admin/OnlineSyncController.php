@@ -42,6 +42,17 @@ class OnlineSyncController extends Controller
     {
         $request->validate(['allow_fewer' => ['boolean']]);
 
+        return $this->runSync($request, $request->boolean('allow_fewer'));
+    }
+
+    /** The sidebar button, available to every signed-in user. Never replaces online data with fewer bills. */
+    public function runNow(Request $request)
+    {
+        return $this->runSync($request, false);
+    }
+
+    private function runSync(Request $request, bool $allowFewerBills)
+    {
         // A large first sync can take minutes; closing the window must not cut it off half way.
         set_time_limit(900);
         ignore_user_abort(true);
@@ -53,7 +64,7 @@ class OnlineSyncController extends Controller
         }
 
         try {
-            $result = $this->attempt(fn () => $this->sync->sync($request->boolean('allow_fewer')));
+            $result = $this->attempt(fn () => $this->sync->sync($allowFewerBills));
             $this->sync->remember($result, $request->user()->name);
         } finally {
             $lock->release();
